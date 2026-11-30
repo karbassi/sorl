@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Called by .github/workflows/auto-release.yml, from a checkout of main. Works out the next version from the PRs merged
 # since the last stable tag, adds their CHANGELOG.md section, and pushes the changelog commit and the tag together.
+# Each PR gets a line with its title, plus the bullets from its body's "## Release notes" section. release.yml uses
+# that section as the release page and in-app update notes.
 #
 # Env: REPO (owner/name), EVENT_PR, EVENT_SHA, GITHUB_OUTPUT. Needs `gh` (GH_TOKEN) and `jq`.
 # Writes tag=<vX.Y.Z> to GITHUB_OUTPUT when it released, nothing when there was nothing to release.
@@ -17,6 +19,22 @@ set -euo pipefail
 
 attempts=${AUTO_RELEASE_ATTEMPTS:-5}
 retry_delay=${AUTO_RELEASE_RETRY_DELAY:-5}
+
+# Reads a PR body on stdin and prints its "## Release notes" section as sub-bullets, two spaces in, ready to go under
+# the PR's line. Stops at the next heading or the Claude Code footer; drops HTML comments, blank lines and the
+# template's empty placeholder. Prints nothing when there's no section.
+release_notes() {
+  tr -d '\r' \
+    | awk '
+        tolower($0) ~ /^##[[:space:]]+release notes[[:space:]]*$/ { on = 1; next }
+        on && /^#/ { exit }
+        on && /Generated with \[Claude Code\]/ { exit }
+        on { print }
+      ' \
+    | sed '/<!--/,/-->/d' \
+    | sed -E '/^[[:space:]]*$/d; /^[[:space:]]*[-*][[:space:]]*$/d' \
+    | sed -E 's/^[[:space:]]*[-*][[:space:]]+/- /; /^- /!s/^[[:space:]]*/- /; s/^/  /'
+}
 
 release_once() {
   # Latest stable tag; prereleases like v0.2.0-rc.3 don't count.
@@ -40,7 +58,7 @@ release_once() {
   bump=0 # 1 patch, 2 minor, 3 major
   entries=""
   for pr in "${prs[@]}"; do
-    json=$(gh pr view "$pr" --repo "$REPO" --json title,url,labels,mergedAt)
+    json=$(gh pr view "$pr" --repo "$REPO" --json title,url,labels,mergedAt,body)
     if [[ $(jq -r '.mergedAt // ""' <<<"$json") == "" ]]; then
       continue
     fi
@@ -61,6 +79,10 @@ release_once() {
     url=$(jq -r '.url' <<<"$json")
     echo "#$pr: level $level, $title"
     entries+="- ${title} ([#${pr}](${url}))"$'\n'
+    notes=$(jq -r '.body // ""' <<<"$json" | release_notes)
+    if [[ -n "$notes" ]]; then
+      entries+="$notes"$'\n'
+    fi
   done
 
   tag=""

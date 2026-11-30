@@ -173,8 +173,17 @@ jobs:
           # The key goes in on stdin, never as an argument.
           sign() { printf '%s' "$SPARKLE_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - "$@"; }
 
-          # The same notes go in the feed and on the release page.
-          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body > "$RUNNER_TEMP/notes.md"
+          # The same notes go in the feed and on the release page: this tag's CHANGELOG.md section, which
+          # auto-release.sh wrote from the PRs' titles and "Release notes" sections. A hand-pushed tag has no
+          # section, so it falls back to GitHub's generated notes.
+          awk -v head="## [$TAG]" '
+            index($0, head) == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md | sed '/./,$!d' > "$RUNNER_TEMP/notes.md"
+          if ! grep -q . "$RUNNER_TEMP/notes.md"; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body > "$RUNNER_TEMP/notes.md"
+          fi
 
           enclosure=$(sign Sorl.zip)   # sparkle:edSignature="…" length="…"
           plist=build/Sorl.app/Contents/Info.plist
