@@ -83,7 +83,7 @@ import Testing
     @Test func urlKeysAreFileSafeAndRoundTrip() throws {
         let cache = makeCache()
         defer { cache.removeAll() }
-        let key = "https://soundcloud.com/a/b?x=1"
+        let key = "https://audio.example.com/a/b?x=1"
         let file = try add(key, size: 10, to: cache, at: now)
         #expect(!file.lastPathComponent.contains("/"))
         #expect(cache.entry(forKey: key) != nil)

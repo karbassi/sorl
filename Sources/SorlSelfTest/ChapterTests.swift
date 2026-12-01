@@ -16,9 +16,9 @@ import Testing
     @Test func decodesChapters() throws {
         let chapters = try mix().chapters
         #expect(chapters.count == 4)
-        #expect(chapters[0] == Chapter(start: 0, end: 254, title: "Tube & Berger, Milan Euringer - Lovebreak (Original Mix)"))
+        #expect(chapters[0] == Chapter(start: 0, end: 254, title: "Artist One - Track One (Original Mix)"))
         #expect(chapters[1].start == 254)
-        #expect(chapters[3].title == "Yves Murasca, Meines - Mazunte (Extended Mix)")
+        #expect(chapters[3].title == "Artist Three, Artist Four - Track Four (Extended Mix)")
     }
 
     @Test func videoWithoutChaptersHasNone() throws {
@@ -41,12 +41,12 @@ import Testing
     @Test func streamsCachedBeforeChaptersStillDecode() {
         // A cache entry written by a build that had no `chapters` field.
         let old = """
-        {"aqz-KE-bpKQ": {"track": {"id": "aqz-KE-bpKQ", "title": "Big Buck Bunny", "channel": "Blender", "duration": 635, "streamURL": "https://example.com/a.m4a", "httpHeaders": {"User-Agent": "ua"}, "expiresAt": "2026-09-05T12:00:00Z", "extractor": "youtube"}, "storedAt": "2026-09-05T06:00:00Z"}}
+        {"test-vid_02": {"track": {"id": "test-vid_02", "title": "Sample Video", "channel": "Sample Channel", "duration": 635, "streamURL": "https://example.com/a.m4a", "httpHeaders": {"User-Agent": "ua"}, "expiresAt": "2026-09-05T12:00:00Z", "extractor": "youtube"}, "storedAt": "2026-09-05T06:00:00Z"}}
         """
         let cache = StreamCache(decoding: Data(old.utf8))
         #expect(cache.count == 1)
-        let track = cache.entries["aqz-KE-bpKQ"]?.track
-        #expect(track?.title == "Big Buck Bunny")
+        let track = cache.entries["test-vid_02"]?.track
+        #expect(track?.title == "Sample Video")
         #expect(track?.duration == 635)
         #expect(track?.chapters == [])
     }
@@ -54,10 +54,10 @@ import Testing
     @Test func chaptersRoundTripThroughTheCache() throws {
         var cache = StreamCache()
         let now = Date(timeIntervalSince1970: 1_788_500_000)
-        cache.store(try mix(), forKey: "p8ug6mn93xk", now: now)
+        cache.store(try mix(), forKey: "testMix0001", now: now)
         let decoded = StreamCache(decoding: try cache.encoded())
         #expect(decoded == cache)
-        #expect(decoded.track(forKey: "p8ug6mn93xk", now: now)?.chapters.count == 4)
+        #expect(decoded.track(forKey: "testMix0001", now: now)?.chapters.count == 4)
     }
 
     @Test func findsTheChapterAtATime() throws {

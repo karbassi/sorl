@@ -3,7 +3,7 @@ import Testing
 @testable import SorlCore
 
 @Suite struct HLSPlaylistTests {
-    let url = URL(string: "https://rr3---sn-h5qzen7s.googlevideo.com/videoplayback?expire=1788564066&itag=140&mime=audio%2Fmp4&sig=abc")!
+    let url = URL(string: "https://media.example.com/videoplayback?expire=1788564066&itag=140&mime=audio%2Fmp4&sig=abc")!
 
     @Test func listsEachSegmentAsAByteRangeOfTheStream() {
         let index = SegmentIndex(initRange: 0..<723, timescale: 44100, segments: [

@@ -56,7 +56,7 @@ Research into how comparable menu bar apps handle Settings and Quit, and a propo
 
 ```
 ┌──────────────────────────────────────────┐
-│ [40] Brothers Vibe - Guy J       (▶)  ⏭ │ mini player, pinned
+│ [40] Night Ferry - Sound Island  (▶)  ⏭ │ mini player, pinned
 │      15:23 of 2:31:24                    │
 ├──────────────────────────────────────────┤
 │ ‹  Settings                              │ header, pinned

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="304" viewBox="0 0 340 304" role="img" aria-label="The Sorl panel playing a track">
+  <title>Sorl panel</title>
+  <!-- Drawn by hand, not a screenshot: the track and artwork are made up. Colors follow docs/brand/BRAND.md (Ink). -->
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
+    .num { font-variant-numeric: tabular-nums; }
+    .bg { fill: #f6f6f8; }
+    .ft { fill: #ececef; }
+    .edge { fill: none; stroke: #000; stroke-opacity: .1; }
+    .t1 { fill: #1d1d1f; }
+    .t2 { fill: #6e6e73; }
+    .acc { fill: #3d4349; }
+    .on { fill: #fff; }
+    .track { fill: #dcdce1; }
+    .pill { fill: #e3e3e8; }
+    .handle { fill: #c7c7cc; }
+    .thumb { fill: #fff; stroke: #000; stroke-opacity: .12; }
+    .i { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #1d1d1f; }
+    .ink2 { stroke: #6e6e73; }
+    .inka { stroke: #3d4349; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1c1e; }
+      .ft { fill: #252527; }
+      .edge { stroke: #fff; stroke-opacity: .12; }
+      .t1 { fill: #f5f5f7; }
+      .t2 { fill: #98989d; }
+      .acc { fill: #e4ded2; }
+      .on { fill: #15171a; }
+      .track { fill: #3a3a3c; }
+      .pill { fill: #2f2f31; }
+      .handle { fill: #48484a; }
+      .thumb { fill: #f5f5f7; stroke: none; }
+      .ink { stroke: #f5f5f7; }
+      .ink2 { stroke: #98989d; }
+      .inka { stroke: #e4ded2; }
+    }
+  </style>
+  <defs>
+    <clipPath id="panel"><rect width="340" height="304" rx="18"/></clipPath>
+    <clipPath id="art"><rect x="20" y="18" width="64" height="64" rx="10"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22314a"/>
+      <stop offset=".55" stop-color="#7a5f7d"/>
+      <stop offset="1" stop-color="#e5a173"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Panel and the Up next bar -->
+  <g clip-path="url(#panel)">
+    <rect class="bg" width="340" height="304"/>
+    <rect class="ft" y="252" width="340" height="52"/>
+  </g>
+  <rect class="edge" x=".5" y=".5" width="339" height="303" rx="17.5"/>
+
+  <!-- Artwork: a ferry at dusk -->
+  <g clip-path="url(#art)">
+    <rect x="20" y="18" width="64" height="64" fill="url(#sky)"/>
+    <circle cx="56" cy="58" r="10" fill="#f8dcae"/>
+    <rect x="20" y="60" width="64" height="22" fill="#1b2638"/>
+    <path d="M42 66h26M47 71h16M51 76h8" stroke="#f8dcae" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M26 60h17l-2.5 3.5h-12z" fill="#0f1622"/>
+    <path d="M30 56.5h9v3.5h-9z" fill="#0f1622"/>
+    <circle cx="32.5" cy="58.2" r=".8" fill="#f8dcae"/>
+    <circle cx="35.5" cy="58.2" r=".8" fill="#f8dcae"/>
+  </g>
+
+  <!-- Title, chapter, star -->
+  <text class="t1" x="98" y="45" font-size="14" font-weight="600">Night Ferry - Sound Island</text>
+  <text class="t2" x="98" y="64" font-size="13">Lost in the deep</text>
+  <path class="i ink" transform="translate(309 50)" d="M0 -10L2.4 -3.3L9.5 -3.1L3.9 1.3L5.9 8.1L0 4.1L-5.9 8.1L-3.9 1.3L-9.5 -3.1L-2.4 -3.3Z"/>
+
+  <!-- Scrubber: 15:23 of 2:31:24 -->
+  <rect class="track" x="20" y="110" width="300" height="4" rx="2"/>
+  <rect class="acc" x="20" y="110" width="30.5" height="4" rx="2"/>
+  <rect class="thumb" x="37.5" y="104" width="26" height="16" rx="8"/>
+  <text class="t2 num" x="20" y="137" font-size="11">15:23</text>
+  <text class="t2 num" x="320" y="137" font-size="11" text-anchor="end">−2:16:01</text>
+
+  <!-- Transport: previous, back 15, pause, forward 15, next -->
+  <g class="i ink" transform="translate(54 185)"><path d="M-6 -7v14M6 -6.5L-3 0l9 6.5z"/></g>
+  <g class="i ink" transform="translate(108 185)"><path d="M0 -9A9 9 0 1 1 -7.8 -4.5"/><path d="M3 -12L0 -9l3 3"/></g>
+  <text class="t1" x="108" y="187.7" font-size="7.5" font-weight="600" text-anchor="middle">15</text>
+  <circle class="acc" cx="170" cy="185" r="26"/>
+  <rect class="on" x="161.5" y="174" width="6" height="22" rx="2"/>
+  <rect class="on" x="172.5" y="174" width="6" height="22" rx="2"/>
+  <g class="i ink" transform="translate(232 185) scale(-1 1)"><path d="M0 -9A9 9 0 1 1 -7.8 -4.5"/><path d="M3 -12L0 -9l3 3"/></g>
+  <text class="t1" x="232" y="187.7" font-size="7.5" font-weight="600" text-anchor="middle">15</text>
+  <g class="i ink" transform="translate(286 185) scale(-1 1)"><path d="M-6 -7v14M6 -6.5L-3 0l9 6.5z"/></g>
+
+  <!-- Speed, repeat (all), volume, settings -->
+  <rect class="pill" x="20" y="219" width="42" height="24" rx="12"/>
+  <text class="t1" x="41" y="235.5" font-size="13" font-weight="600" text-anchor="middle">1×</text>
+  <g class="i inka" transform="translate(86 231)"><path d="M-7 -1.5v-1a3.5 3.5 0 0 1 3.5 -3.5h10.5M4 -9l3 3-3 3M7 1.5v1a3.5 3.5 0 0 1 -3.5 3.5h-10.5M-4 9l-3 -3 3 -3"/></g>
+  <g class="i ink2" transform="translate(200 231)"><path d="M-7 -2.5h3l4 -3.5v11l-4 -3.5h-3z"/><path d="M3 -3.2a4.5 4.5 0 0 1 0 6.4M5.6 -6a8.5 8.5 0 0 1 0 12"/></g>
+  <rect class="track" x="216" y="229" width="76" height="4" rx="2"/>
+  <rect class="t2" x="216" y="229" width="46" height="4" rx="2"/>
+  <g class="i ink2" transform="translate(312 231)">
+    <circle r="7.6" stroke-width="2.6" stroke-linecap="butt" stroke-dasharray="2.4 3.57"/>
+    <circle r="5.6"/>
+    <circle r="2" stroke-width="1.6"/>
+  </g>
+
+  <!-- Up next bar -->
+  <rect class="handle" x="152" y="259" width="36" height="5" rx="2.5"/>
+  <text x="20" y="287" font-size="13"><tspan class="t1" font-weight="600">Up next</tspan><tspan class="t2" dx="8">Tidal drift, live</tspan></text>
+  <path class="i ink2" transform="translate(284 282)" d="M-6 3l6 -6 6 6"/>
+  <path class="i ink" transform="translate(314 282)" d="M0 -7v14M-7 0h14"/>
+</svg>

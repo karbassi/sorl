@@ -56,9 +56,9 @@ import Testing
     }
 
     @Test func cacheKeys() {
-        #expect(LinkParser.parse("https://youtu.be/dQw4w9WgXcQ?t=5")?.cacheKey == "dQw4w9WgXcQ")
-        #expect(LinkParser.parse("https://soundcloud.com/a/b")?.cacheKey == "https://soundcloud.com/a/b")
-        #expect(LinkParser.parse("https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=RDaqz-KE-bpKQ")?.cacheKey == "aqz-KE-bpKQ")
+        #expect(LinkParser.parse("https://youtu.be/testVideo01?t=5")?.cacheKey == "testVideo01")
+        #expect(LinkParser.parse("https://audio.example.com/a/b")?.cacheKey == "https://audio.example.com/a/b")
+        #expect(LinkParser.parse("https://www.youtube.com/watch?v=test-vid_02&list=RDtest-vid_02")?.cacheKey == "test-vid_02")
     }
 }
 
