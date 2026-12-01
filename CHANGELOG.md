@@ -2,6 +2,13 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.7.0](https://github.com/karbassi/sorl/releases/tag/v1.7.0) - 2026-12-01
+
+- Play SoundCloud links and sets ([#31](https://github.com/karbassi/sorl/pull/31))
+  - Paste a SoundCloud track and Sorl plays its audio, with the title, uploader and cover art — the same as a YouTube link.
+  - Paste a SoundCloud set and it fills Up next and plays through, one track after another.
+  - A small cloud marks SoundCloud tracks (and a globe marks other sites) in your lists and the player, so you can tell them from YouTube at a glance.
+
 ## [v1.6.0](https://github.com/karbassi/sorl/releases/tag/v1.6.0) - 2026-11-27
 
 - Update Sorl from inside the app ([#29](https://github.com/karbassi/sorl/pull/29))
