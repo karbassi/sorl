@@ -85,10 +85,6 @@ public enum LinkParser {
         "youtube-nocookie.com", "www.youtube-nocookie.com", "youtu.be", "www.youtu.be",
     ]
 
-    static let soundcloudHosts: Set<String> = [
-        "soundcloud.com", "www.soundcloud.com", "m.soundcloud.com", "on.soundcloud.com",
-    ]
-
     /// Parses free text (a URL, or text containing one) into a `MediaLink`.
     public static func parse(_ text: String) -> MediaLink? {
         guard let url = extractURL(from: text) else { return nil }

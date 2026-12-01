@@ -7,8 +7,13 @@ enum MediaSource: Equatable {
 
     init(url: URL?) {
         guard let url, let link = LinkParser.parse(url.absoluteString) else { self = .other; return }
-        if link.isYouTube { self = .youtube; return }
-        self = link.displayHost.hasSuffix("soundcloud.com") ? .soundcloud : .other
+        let host = link.displayHost
+        // Classify by host so a YouTube channel/@handle page (which parses to `.other`) still gets no badge.
+        if link.isYouTube || host.hasSuffix("youtube.com") || host.hasSuffix("youtube-nocookie.com") || host == "youtu.be" {
+            self = .youtube
+        } else {
+            self = host.hasSuffix("soundcloud.com") ? .soundcloud : .other
+        }
     }
 
     /// The SF Symbol for the badge, or nil for YouTube (YouTube rows show no badge).
