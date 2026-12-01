@@ -3,10 +3,12 @@ import SorlCore
 
 /// Where a track came from, derived from its URL host. Drives the small source badge on rows and now-playing.
 enum MediaSource: Equatable {
-    case youtube, soundcloud, other
+    case youtube, soundcloud, other, unknown
 
     init(url: URL?) {
-        guard let url, let link = LinkParser.parse(url.absoluteString) else { self = .other; return }
+        // A missing or unparseable URL is unknown, not "other": it shows no badge, matching the `nil = no badge` contract
+        // (e.g. a now-playing header mid-resolve before the track or queue item exists).
+        guard let url, let link = LinkParser.parse(url.absoluteString) else { self = .unknown; return }
         let host = link.displayHost
         // Classify by host so a YouTube channel/@handle page (which parses to `.other`) still gets no badge.
         if link.isYouTube || host.hasSuffix("youtube.com") || host.hasSuffix("youtube-nocookie.com") || host == "youtu.be" {
@@ -16,12 +18,21 @@ enum MediaSource: Equatable {
         }
     }
 
-    /// The SF Symbol for the badge, or nil for YouTube (YouTube rows show no badge).
+    /// The SF Symbol for the badge, or nil for YouTube and unknown (no badge).
     var symbol: String? {
         switch self {
-        case .youtube: return nil
+        case .youtube, .unknown: return nil
         case .soundcloud: return "cloud.fill"
         case .other: return "globe"
+        }
+    }
+
+    /// How VoiceOver names the source, for a non-YouTube badge.
+    var accessibilityName: String? {
+        switch self {
+        case .soundcloud: return "SoundCloud"
+        case .other: return "Other source"
+        case .youtube, .unknown: return nil
         }
     }
 }

@@ -190,6 +190,8 @@ struct ListRow: View {
         }
         if downloaded { parts.append("Downloaded") }
         if progress == .finished { parts.append("Finished") }
+        // The source badge is a decoration VoiceOver can't reach (the row ignores its children), so name the source here.
+        if let source = MediaSource(url: sourceURL).accessibilityName { parts.append(source) }
         return parts.joined(separator: ", ")
     }
 }

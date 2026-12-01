@@ -731,7 +731,10 @@ final class PlayerEngine {
         consecutiveQueueSkips = 0
         if let commit = pendingCommit {
             commit(&upNext, track)
-        } else if let current = upNext.current, current.cacheKey == link.cacheKey {
+        }
+        // Always refresh the current item from the resolved track, even after a queue commit: a SoundCloud set lists
+        // its entries without titles, so the queue row keeps a placeholder id until the real title arrives here.
+        if let current = upNext.current, current.cacheKey == link.cacheKey {
             upNext.update(current.id, title: track.title, duration: track.duration)
         }
         pendingCommit = nil
