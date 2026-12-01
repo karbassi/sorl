@@ -179,6 +179,31 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         #expect(runner.calls[0].contains("--flat-playlist"))
     }
 
+    @Test func soundcloudSetListsAndEntriesAreNonYouTube() async throws {
+        let scFlatJSON = """
+        {"_type": "url", "ie_key": "Soundcloud", "id": "83262328", "url": "https://soundcloud.com/ethmusic/adrian-ackers-hometown-outlaw", "title": "Adrian Ackers - Hometown Outlaw", "duration": 240, "playlist_title": "Adrian Ackers - The Bestest of Me", "playlist_id": "42684422"}
+        {"_type": "url", "ie_key": "Soundcloud", "id": "104885823", "url": "https://soundcloud.com/ethmusic/the-first-2013-compilation-all", "title": "The First 2013 Compilation", "duration": 300, "playlist_title": "Adrian Ackers - The Bestest of Me", "playlist_id": "42684422"}
+        """
+        let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(scFlatJSON.utf8), stderr: Data())])
+        let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
+        let setLink = try #require(LinkParser.parse("https://soundcloud.com/ethmusic/sets/adrian-ackers-the-bestest-of"))
+        let entries = try await client.playlistEntries(setLink)
+        #expect(runner.calls[0].contains("--flat-playlist"))
+        #expect(entries.count == 2)
+        // Each entry parses its real SoundCloud URL, so it is NOT a YouTube video.
+        let first = try #require(entries.first)
+        #expect(first.link.isYouTube == false)
+        #expect(first.link.videoID == nil)
+
+        // Resolving that entry uses the non-YouTube path: --use-extractors, no --extractor-args.
+        let resolveRunner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(Fixtures.soundcloudTrackJSON.utf8), stderr: Data())])
+        let resolveClient = YTDLPClient(executable: executable, environment: [:], runner: resolveRunner)
+        _ = try await resolveClient.resolve(first.link)
+        #expect(!resolveRunner.calls[0].contains("--extractor-args"))
+        #expect(resolveRunner.calls[0].contains("--use-extractors"))
+        #expect(resolveRunner.calls[0].contains(YTDLPClient.supportedExtractors))
+    }
+
     @Test func versionParsing() async throws {
         let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data("2026.08.19\n".utf8), stderr: Data())])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
