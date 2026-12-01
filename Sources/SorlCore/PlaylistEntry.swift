@@ -26,7 +26,7 @@ public struct PlaylistEntry: Equatable, Sendable, Identifiable {
         !(title == "[Private video]" || title == "[Deleted video]" || title == "[Unavailable video]")
     }
 
-    public var link: MediaLink { MediaLink(original: url, kind: .video(id: id)) }
+    public var link: MediaLink { LinkParser.parse(url.absoluteString) ?? MediaLink(original: url, kind: .video(id: id)) }
 
     /// Decodes newline-delimited JSON. Skips malformed lines rather than failing the whole playlist.
     public static func decodeLines(_ data: Data) -> [PlaylistEntry] {

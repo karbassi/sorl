@@ -9,8 +9,8 @@ public struct YTDLPClient: Sendable {
     public var runner: any ProcessRunning
     public var timeout: Duration
 
-    /// Audio-only AAC first (AVPlayer can't play Opus/WebM), then a progressive MP4, then anything.
-    public static let formatSelector = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/best[ext=mp4]/best"
+    /// Audio-only AAC/MP3 first (AVPlayer can't play Opus/WebM), then a progressive MP4, then anything.
+    public static let formatSelector = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio[ext=mp3]/bestaudio[acodec^=mp3]/bestaudio[acodec^=aac]/best[ext=mp4]/best"
     /// The fastest client measured (≈5 s vs ≈8.5 s for the default set). Falls back to the default set on failure.
     public static let fastClient = "visionos"
     /// The fast client normally answers in 5–10 s; past this it is stuck, so the default set gets the rest of the time.

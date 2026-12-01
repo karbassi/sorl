@@ -141,6 +141,7 @@ struct UpNextTab: View {
         return ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let isDragged = drag?.id == item.id
             ListRow(id: item.id.uuidString, title: item.title, thumbnail: Thumbnail.url(videoID: item.videoID),
+                    sourceURL: item.url,
                     trailing: item.duration.map { .text(TimeFormat.clock($0)) } ?? .none,
                     downloaded: engine.downloadedKeys.contains(item.cacheKey),
                     hoverActions: [.remove], reorderable: true, removeLabel: "Remove from up next",
