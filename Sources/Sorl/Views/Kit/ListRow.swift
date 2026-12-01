@@ -22,6 +22,8 @@ struct ListRow: View {
     let id: String
     let title: String
     var thumbnail: URL?
+    /// The track's own URL, used only to show a small non-YouTube source badge on the thumbnail. nil = no badge.
+    var sourceURL: URL? = nil
     var trailing: Trailing = .none
     var downloaded = false
     var progress: Progress?
@@ -111,6 +113,10 @@ struct ListRow: View {
                 if let progress { ProgressStrip(progress: progress) }
             }
             .clipShape(.rect(cornerRadius: PanelStyle.thumbRadius))
+            .overlay(alignment: .bottomTrailing) {
+                SourceBadge(for: sourceURL)
+                    .padding(2)
+            }
             .overlay {
                 if reorderable {
                     RoundedRectangle(cornerRadius: PanelStyle.thumbRadius)

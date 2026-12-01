@@ -60,6 +60,7 @@ struct NothingPlayingView: View {
         let progress: ListRow.Progress = item.finished ? .finished
             : .position(saved.map { $0.duration > 0 ? $0.seconds / $0.duration : 0 } ?? 0)
         return ListRow(id: item.id, title: item.title, thumbnail: Thumbnail.url(for: item.url),
+                       sourceURL: item.url,
                        trailing: item.trailingText.map { .text($0) } ?? .none,
                        downloaded: entry.isDownloaded(in: engine), progress: progress,
                        onTap: {

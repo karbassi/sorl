@@ -53,10 +53,13 @@ struct NowPlayingHeader: View {
             Thumbnail(url: engine.track?.artworkURL ?? Thumbnail.url(videoID: engine.upNext.current?.videoID),
                       side: 64, radius: 12)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(PanelStyle.playerTitle)
-                    .foregroundStyle(PanelStyle.text)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    SourceBadge(for: engine.track?.webpageURL ?? engine.upNext.current?.url, size: 10)
+                    Text(title)
+                        .font(PanelStyle.playerTitle)
+                        .foregroundStyle(PanelStyle.text)
+                        .lineLimit(1)
+                }
                 Text(subtitle)
                     .font(PanelStyle.small)
                     .foregroundStyle(PanelStyle.secondary)
