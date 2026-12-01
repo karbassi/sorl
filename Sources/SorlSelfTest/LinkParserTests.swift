@@ -83,6 +83,20 @@ import Testing
         #expect(link.resolvedURL.absoluteString == "https://audio.example.com/artist/track")
     }
 
+    @Test func soundcloudSetsAreLists() throws {
+        let set = try #require(LinkParser.parse("https://soundcloud.com/sample-artist/sets/sample-set"))
+        #expect(set.kind == .otherList)
+        #expect(set.isYouTube == false)
+        #expect(set.isPlaylist == true)
+        #expect(set.videoID == nil)
+        #expect(set.resolvedURL.absoluteString == "https://soundcloud.com/sample-artist/sets/sample-set")
+
+        // A plain SoundCloud track must NOT be treated as a list (guards against over-matching).
+        let track = try #require(LinkParser.parse("https://soundcloud.com/sample-artist/sample-track"))
+        #expect(track.kind == .other)
+        #expect(track.isPlaylist == false)
+    }
+
     @Test(arguments: ["", "   ", "hello world", "ftp://youtube.com/watch?v=testVideo01", "https://www.youtube.com/watch?v=tooshort", "not a url at all"])
     func rejectsGarbage(_ text: String) {
         let link = LinkParser.parse(text)

@@ -21,7 +21,7 @@ public struct QueueItem: Codable, Equatable, Hashable, Sendable, Identifiable {
     }
 
     public init(_ entry: PlaylistEntry, source: String? = nil) {
-        self.init(videoID: entry.id, url: entry.url, title: entry.title, duration: entry.duration,
+        self.init(videoID: entry.link.videoID, url: entry.url, title: entry.title, duration: entry.duration,
                   source: source ?? entry.playlistTitle)
     }
 

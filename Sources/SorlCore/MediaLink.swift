@@ -13,6 +13,8 @@ public struct MediaLink: Equatable, Sendable {
         /// Any other http(s) URL. Handed to yt-dlp unchanged, restricted to its site-specific extractors: a link only
         /// the generic extractor would try is reported as unsupported (`YTDLPFailure.unsupported`).
         case other
+        /// A non-YouTube URL yt-dlp can flat-list (e.g. a SoundCloud set). Played as a queue; resolved per-entry.
+        case otherList
     }
 
     public let original: URL
@@ -27,8 +29,10 @@ public struct MediaLink: Equatable, Sendable {
     }
 
     public var isYouTube: Bool {
-        if case .other = kind { return false }
-        return true
+        switch kind {
+        case .other, .otherList: return false
+        default: return true
+        }
     }
 
     public var videoID: String? {
@@ -37,6 +41,7 @@ public struct MediaLink: Equatable, Sendable {
         case .playlist(_, let startVideoID, _): return startVideoID
         case .mix(let videoID, _): return videoID
         case .other: return nil
+        case .otherList: return nil
         }
     }
 
@@ -51,7 +56,10 @@ public struct MediaLink: Equatable, Sendable {
         return nil
     }
 
-    public var isPlaylist: Bool { playlistID != nil }
+    public var isPlaylist: Bool {
+        if case .otherList = kind { return true }
+        return playlistID != nil
+    }
 
     /// Stable key for the stream cache: the video id for YouTube, the URL for other sites.
     public var cacheKey: String { videoID ?? resolvedURL.absoluteString }
@@ -65,7 +73,7 @@ public struct MediaLink: Equatable, Sendable {
             return URL(string: "https://www.youtube.com/watch?v=\(id)&list=\(list)")!
         case .playlist(let id, _, _):
             return URL(string: "https://www.youtube.com/playlist?list=\(id)")!
-        case .other:
+        case .other, .otherList:
             return original
         }
     }
@@ -82,6 +90,11 @@ public enum LinkParser {
         guard let url = extractURL(from: text) else { return nil }
         guard let host = url.host()?.lowercased() else { return nil }
         guard youtubeHosts.contains(host) else {
+            let path = url.path().split(separator: "/").map(String.init)
+            let isSoundCloud = host == "soundcloud.com" || host.hasSuffix(".soundcloud.com")
+            if isSoundCloud, path.count >= 3, path[1] == "sets" {
+                return MediaLink(original: url, kind: .otherList)
+            }
             return MediaLink(original: url, kind: .other)
         }
 

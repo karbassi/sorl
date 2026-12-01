@@ -368,7 +368,7 @@ final class PlayerEngine {
 
     func open(_ text: String, mode: OpenMode = .playNow, completion: ((OpenResult) -> Void)? = nil) {
         guard let link = LinkParser.parse(text) else {
-            fail("That doesn't look like a link.", suggestion: "Paste a YouTube video or playlist URL.")
+            fail("That doesn't look like a link.", suggestion: "Paste a link from YouTube, SoundCloud and more.")
             completion?(.failed)
             return
         }
@@ -670,7 +670,8 @@ final class PlayerEngine {
     /// Debounced, deduplicated by cache key, and invisible to the UI.
     func warm(_ text: String) {
         // Only complete YouTube video links: a partially typed URL must not spawn yt-dlp on every pause.
-        guard let link = LinkParser.parse(text), link.videoID != nil, !link.isPlaylist else { return }
+        guard let link = LinkParser.parse(text), !link.isPlaylist, link.kind.isMix == false,
+              link.videoID != nil || !link.isYouTube else { return }
         let key = link.cacheKey
         guard key != track?.id else { return }
         // A link that just failed (a private video on the clipboard) is not retried on every panel open.
@@ -730,7 +731,10 @@ final class PlayerEngine {
         consecutiveQueueSkips = 0
         if let commit = pendingCommit {
             commit(&upNext, track)
-        } else if let current = upNext.current, current.cacheKey == link.cacheKey {
+        }
+        // Always refresh the current item from the resolved track, even after a queue commit: a SoundCloud set lists
+        // its entries without titles, so the queue row keeps a placeholder id until the real title arrives here.
+        if let current = upNext.current, current.cacheKey == link.cacheKey {
             upNext.update(current.id, title: track.title, duration: track.duration)
         }
         pendingCommit = nil

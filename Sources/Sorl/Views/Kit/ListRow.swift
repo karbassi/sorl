@@ -22,6 +22,8 @@ struct ListRow: View {
     let id: String
     let title: String
     var thumbnail: URL?
+    /// The track's own URL, used only to show a small non-YouTube source badge on the thumbnail. nil = no badge.
+    var sourceURL: URL? = nil
     var trailing: Trailing = .none
     var downloaded = false
     var progress: Progress?
@@ -111,6 +113,10 @@ struct ListRow: View {
                 if let progress { ProgressStrip(progress: progress) }
             }
             .clipShape(.rect(cornerRadius: PanelStyle.thumbRadius))
+            .overlay(alignment: .bottomTrailing) {
+                SourceBadge(for: sourceURL)
+                    .padding(2)
+            }
             .overlay {
                 if reorderable {
                     RoundedRectangle(cornerRadius: PanelStyle.thumbRadius)
@@ -184,6 +190,8 @@ struct ListRow: View {
         }
         if downloaded { parts.append("Downloaded") }
         if progress == .finished { parts.append("Finished") }
+        // The source badge is a decoration VoiceOver can't reach (the row ignores its children), so name the source here.
+        if let source = MediaSource(url: sourceURL).accessibilityName { parts.append(source) }
         return parts.joined(separator: ", ")
     }
 }

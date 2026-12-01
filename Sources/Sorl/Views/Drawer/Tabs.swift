@@ -19,6 +19,7 @@ struct SavedTab: View {
                         let entry = LibraryEntry(item)
                         let current = entry.isPlaying(in: engine)
                         ListRow(id: item.id, title: item.title, thumbnail: Thumbnail.url(for: item.url),
+                                sourceURL: item.url,
                                 trailing: current ? .nowPlaying : (item.trailingText.map { .text($0) } ?? .none),
                                 downloaded: entry.isDownloaded(in: engine), isCurrent: current,
                                 hoverActions: [.add, .remove], removeLabel: "Remove from Saved",
@@ -79,6 +80,7 @@ struct RecentTab: View {
         let entry = LibraryEntry(item)
         let current = entry.isPlaying(in: engine)
         return ListRow(id: item.id, title: item.title, thumbnail: Thumbnail.url(for: item.url),
+                       sourceURL: item.url,
                        trailing: current ? .nowPlaying : (item.trailingText.map { .text($0) } ?? .none),
                        downloaded: entry.isDownloaded(in: engine), progress: progress(item, current: current),
                        isCurrent: current, hoverActions: [.add, .remove], removeLabel: "Remove from Recent",
