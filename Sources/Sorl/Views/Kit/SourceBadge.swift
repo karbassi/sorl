@@ -10,11 +10,14 @@ enum MediaSource: Equatable {
         // (e.g. a now-playing header mid-resolve before the track or queue item exists).
         guard let url, let link = LinkParser.parse(url.absoluteString) else { self = .unknown; return }
         let host = link.displayHost
-        // Classify by host so a YouTube channel/@handle page (which parses to `.other`) still gets no badge.
-        if link.isYouTube || host.hasSuffix("youtube.com") || host.hasSuffix("youtube-nocookie.com") || host == "youtu.be" {
+        // Match the registered domain or a real subdomain, never an arbitrary suffix, so `evil-soundcloud.com`
+        // doesn't read as SoundCloud. Classify by host so a YouTube channel/@handle page (which parses to `.other`)
+        // still gets no badge.
+        func isHost(_ domain: String) -> Bool { host == domain || host.hasSuffix("." + domain) }
+        if link.isYouTube || isHost("youtube.com") || isHost("youtube-nocookie.com") || host == "youtu.be" {
             self = .youtube
         } else {
-            self = host.hasSuffix("soundcloud.com") ? .soundcloud : .other
+            self = isHost("soundcloud.com") ? .soundcloud : .other
         }
     }
 
