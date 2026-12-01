@@ -50,7 +50,7 @@ struct NowPlayingHeader: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Thumbnail(url: Thumbnail.url(videoID: engine.upNext.current?.videoID ?? engine.track?.id) ?? engine.track?.artworkURL,
+            Thumbnail(url: engine.track?.artworkURL ?? Thumbnail.url(videoID: engine.upNext.current?.videoID),
                       side: 64, radius: 12)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)

@@ -16,7 +16,7 @@ struct NothingPlayingView: View {
                 .padding(.horizontal, -6)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 0) {
-                    Text("Play something from YouTube")
+                    Text("Play something")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(PanelStyle.text)
                         .accessibilityAddTraits(.isHeader)
@@ -82,7 +82,7 @@ struct PasteField: View {
     var body: some View {
         @Bindable var state = state
         HStack(spacing: 6) {
-            TextField("Link", text: $state.urlText, prompt: Text("Paste a video, playlist or Mix link"))
+            TextField("Link", text: $state.urlText, prompt: Text("Paste a link, playlist or Mix"))
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
