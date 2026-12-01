@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="304" viewBox="0 0 340 304" role="img" aria-label="The Sorl panel playing a track">
   <title>Sorl panel</title>
-  <!-- Drawn by hand, not a screenshot: the track and artwork are made up. Colors follow docs/brand/BRAND.md (Ink). -->
+  <!--
+    Drawn by hand, not a screenshot: the track and artwork are made up. Colors follow docs/brand/BRAND.md (Ink) and
+    switch with the viewer's light or dark setting. The scrubber, clock and cache band loop every 20 s (SMIL), so it
+    moves in a README. Without animation it still shows the first frame.
+    Track: 4:12 (252 s), playing 1:05 → 1:25. Track x 20…320, so a second is 300/252 = 1.19 px.
+    Cache band: 45% → 100% by 14 s, then it fades out and the ↓ becomes the downloaded ⤓, as in PlayerScrubber.swift.
+  -->
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
     .num { font-variant-numeric: tabular-nums; }
@@ -12,10 +18,12 @@
     .acc { fill: #3d4349; }
     .on { fill: #fff; }
     .track { fill: #dcdce1; }
+    .band { fill: #000; fill-opacity: .06; }
     .pill { fill: #e3e3e8; }
     .handle { fill: #c7c7cc; }
-    .thumb { fill: #fff; stroke: #000; stroke-opacity: .12; }
+    .thumb { fill: #fff; stroke: #000; stroke-opacity: .12; stroke-width: .5; }
     .i { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .g { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
     .ink { stroke: #1d1d1f; }
     .ink2 { stroke: #6e6e73; }
     .inka { stroke: #3d4349; }
@@ -28,9 +36,9 @@
       .acc { fill: #e4ded2; }
       .on { fill: #15171a; }
       .track { fill: #3a3a3c; }
+      .band { fill: #fff; fill-opacity: .07; }
       .pill { fill: #2f2f31; }
       .handle { fill: #48484a; }
-      .thumb { fill: #f5f5f7; stroke: none; }
       .ink { stroke: #f5f5f7; }
       .ink2 { stroke: #98989d; }
       .inka { stroke: #e4ded2; }
@@ -44,6 +52,9 @@
       <stop offset=".55" stop-color="#7a5f7d"/>
       <stop offset="1" stop-color="#e5a173"/>
     </linearGradient>
+    <filter id="lift" x="-30%" y="-40%" width="160%" height="190%">
+      <feDropShadow dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity=".3"/>
+    </filter>
   </defs>
 
   <!-- Panel and the Up next bar -->
@@ -65,17 +76,59 @@
     <circle cx="35.5" cy="58.2" r=".8" fill="#f8dcae"/>
   </g>
 
-  <!-- Title, chapter, star -->
-  <text class="t1" x="98" y="45" font-size="14" font-weight="600">Night Ferry - Sound Island</text>
-  <text class="t2" x="98" y="64" font-size="13">Lost in the deep</text>
+  <!-- Title, channel, star -->
+  <text class="t1" x="98" y="45" font-size="14" font-weight="600">Night Ferry</text>
+  <text class="t2" x="98" y="64" font-size="13">Sound Island</text>
   <path class="i ink" transform="translate(309 50)" d="M0 -10L2.4 -3.3L9.5 -3.1L3.9 1.3L5.9 8.1L0 4.1L-5.9 8.1L-3.9 1.3L-9.5 -3.1L-2.4 -3.3Z"/>
 
-  <!-- Scrubber: 15:23 of 2:31:24 -->
-  <rect class="track" x="20" y="110" width="300" height="4" rx="2"/>
-  <rect class="acc" x="20" y="110" width="30.5" height="4" rx="2"/>
-  <rect class="thumb" x="37.5" y="104" width="26" height="16" rx="8"/>
-  <text class="t2 num" x="20" y="137" font-size="11">15:23</text>
-  <text class="t2 num" x="320" y="137" font-size="11" text-anchor="end">−2:16:01</text>
+  <!-- Cache band: the share saved for next time, knob-tall under the track -->
+  <rect class="band" x="20" y="103" width="135" height="18" rx="9">
+    <animate attributeName="width" values="135;300;300" keyTimes="0;.7;1" dur="20s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.7;.715;1" dur="20s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Scrubber: 1:05 → 1:25 of 4:12 -->
+  <rect class="track" x="20" y="109" width="300" height="6" rx="3"/>
+  <rect class="acc" x="20" y="109" width="77.38" height="6" rx="3">
+    <animate attributeName="width" from="77.38" to="101.19" dur="20s" repeatCount="indefinite"/>
+  </rect>
+  <rect class="thumb" x="84.38" y="103" width="26" height="18" rx="9" filter="url(#lift)">
+    <animate attributeName="x" from="84.38" to="108.19" dur="20s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Cache glyph: gray ↓ while saving, accent ⤓ once the whole track is on disk -->
+  <g class="g ink2" transform="translate(279 133)">
+    <path d="M0 -4.5V4.5M-3.5 1L0 4.5L3.5 1"/>
+    <animate attributeName="opacity" values="1;0" keyTimes="0;.7" calcMode="discrete" dur="20s" repeatCount="indefinite"/>
+  </g>
+  <g class="g inka" transform="translate(279 133)" opacity="0">
+    <path d="M0 -5V2.5M-3.2 -.8L0 2.5L3.2 -.8M-4.5 5H4.5"/>
+    <animate attributeName="opacity" values="0;1" keyTimes="0;.7" calcMode="discrete" dur="20s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Clock: one elapsed / remaining pair per second, each shown for its second of the loop -->
+  <g class="t2 num" font-size="11">
+    <g><text x="20" y="137">1:05</text><text x="320" y="137" text-anchor="end">−3:07</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="0s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:06</text><text x="320" y="137" text-anchor="end">−3:06</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="1s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:07</text><text x="320" y="137" text-anchor="end">−3:05</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="2s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:08</text><text x="320" y="137" text-anchor="end">−3:04</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="3s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:09</text><text x="320" y="137" text-anchor="end">−3:03</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="4s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:10</text><text x="320" y="137" text-anchor="end">−3:02</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="5s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:11</text><text x="320" y="137" text-anchor="end">−3:01</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="6s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:12</text><text x="320" y="137" text-anchor="end">−3:00</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="7s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:13</text><text x="320" y="137" text-anchor="end">−2:59</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="8s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:14</text><text x="320" y="137" text-anchor="end">−2:58</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="9s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:15</text><text x="320" y="137" text-anchor="end">−2:57</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="10s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:16</text><text x="320" y="137" text-anchor="end">−2:56</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="11s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:17</text><text x="320" y="137" text-anchor="end">−2:55</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="12s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:18</text><text x="320" y="137" text-anchor="end">−2:54</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="13s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:19</text><text x="320" y="137" text-anchor="end">−2:53</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="14s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:20</text><text x="320" y="137" text-anchor="end">−2:52</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="15s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:21</text><text x="320" y="137" text-anchor="end">−2:51</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="16s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:22</text><text x="320" y="137" text-anchor="end">−2:50</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="17s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:23</text><text x="320" y="137" text-anchor="end">−2:49</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="18s" repeatCount="indefinite"/></g>
+    <g opacity="0"><text x="20" y="137">1:24</text><text x="320" y="137" text-anchor="end">−2:48</text><animate attributeName="opacity" values="1;0" keyTimes="0;.05" calcMode="discrete" dur="20s" begin="19s" repeatCount="indefinite"/></g>
+  </g>
 
   <!-- Transport: previous, back 15, pause, forward 15, next -->
   <g class="i ink" transform="translate(54 185)"><path d="M-6 -7v14M6 -6.5L-3 0l9 6.5z"/></g>
