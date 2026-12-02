@@ -32,7 +32,7 @@ enum DemoFixtures {
         clock.split(separator: ":").reduce(0) { $0 * 60 + (Double($1) ?? 0) }
     }
 
-    static let current = item("Brothers Vibe - Guy J", "2:31:24")
+    static let current = item("Night Ferry - Sound Island", "2:31:24")
 
     static let chapters = [
         Chapter(start: 0, end: seconds("6:12"), title: "Intro"),
@@ -45,7 +45,7 @@ enum DemoFixtures {
 
     /// SOUND ISLAND sets, as G9 lists it (21 left).
     static let queue: [QueueItem] = [
-        ("Target Demographic - Atmosphere", "1:58:02"), ("Sunday sessions vol. 4", "2:04:40"),
+        ("Tidal drift, live", "1:58:02"), ("Sunday sessions vol. 4", "2:04:40"),
         ("Deep house at the lighthouse", "1:12:18"), ("Melodic set, sunrise edition", "2:31:09"),
         ("Afterhours, slow burn", "1:45:30"), ("Harbor lights, live", "1:33:12"), ("Rooftop session, part 2", "2:10:44"),
         ("Low tide", "58:20"), ("Coastline, extended", "1:21:05"), ("Warehouse at dawn", "2:02:51"),
@@ -56,7 +56,7 @@ enum DemoFixtures {
     ].map { item($0.0, $0.1) }
 
     static let downloadedTitles: Set<String> = [
-        "Target Demographic - Atmosphere", "Deep house at the lighthouse", "Rooftop session, part 2", "Slow mornings",
+        "Tidal drift, live", "Deep house at the lighthouse", "Rooftop session, part 2", "Slow mornings",
         "How the transistor changed everything", "Deep focus, binaural",
     ]
 
@@ -65,7 +65,7 @@ enum DemoFixtures {
     }
 
     static func track(_ item: QueueItem, chapters: [Chapter] = []) -> Track {
-        Track(id: item.videoID ?? "", title: item.title, channel: "Guy J", duration: item.duration,
+        Track(id: item.videoID ?? "", title: item.title, channel: "Sound Island", duration: item.duration,
               webpageURL: item.url, streamURL: URL(string: "https://example.invalid/\(item.videoID ?? "")")!,
               extractor: "youtube", chapters: chapters)
     }
@@ -126,7 +126,7 @@ enum DemoFixtures {
         let daysIntoWeek = (week - cal.firstWeekday + 7) % 7
         let earlierThisWeek = daysIntoWeek >= 2 ? daysAgo(2) : daysAgo(1)
         var rows: [((url: URL, title: String, kind: LinkKind, duration: Double?, count: Int?), Date, Double?, Bool)] = [
-            (link("Brothers Vibe - Guy J", kind: .video, "2:31:24"), now, 923, false),
+            (link("Night Ferry - Sound Island", kind: .video, "2:31:24"), now, 923, false),
             (link("How the transistor changed everything", kind: .video, "1:48:10"), now.addingTimeInterval(-3600), 0.62, false),
             (link("Late night deep house", kind: .mix, "50 videos"), daysAgo(1), 0.12, false),
             (link("Sunday sessions vol. 4", kind: .video, "2:04:40"), daysAgo(1).addingTimeInterval(-60), nil, true),
@@ -175,7 +175,7 @@ enum DemoFixtures {
         case .g1, .g2, .g8, .g9:
             return State(screen: screen, track: noChapters, upNext: upNext())
         case .g7:
-            // G7 marks "no vocals deep house mix" as playing while its mini player shows Brothers Vibe (AUDIT E3).
+            // G7 marks "no vocals deep house mix" as playing while its mini player shows Night Ferry (AUDIT E3).
             return State(screen: screen, track: noChapters, upNext: upNext(current: item("no vocals deep house mix", "2:31:24")))
         case .f7drawer:
             return State(screen: screen, track: noChapters, upNext: upNext(), playbackFailed: true)

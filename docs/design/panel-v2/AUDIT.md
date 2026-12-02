@@ -202,8 +202,8 @@ An independent review of the README, the PNGs, `flow.html` and the current code,
    - Next, Previous and the "N / M" label then act on the previous playlist.
    - No Recent entry is recorded.
    - "Save This Mix" saves under the old queue's title.
-2. **F1 and F2 disagree on what's next.** F1's Up next bar says "Target Demographic - Atmosphere", while F2's first queue row in the same state is "Sunday sessions vol. 4".
-3. **The current item has two names:** "Brothers Vibe - Guy J" (F1, G8) and "no vocals deep house mix" (G7, F5).
+2. **F1 and F2 disagree on what's next.** F1's Up next bar says "Tidal drift, live", while F2's first queue row in the same state is "Sunday sessions vol. 4".
+3. **The current item has two names:** "Night Ferry - Sound Island" (F1, G8) and "no vocals deep house mix" (G7, F5).
 4. **G7 shows + and × on the current item,** against the README's rule that the current item has no hover controls.
 5. **F5's rows break the row rule:** their trailing text is "15:23" and "Mix", not a duration or "N videos".
 6. **Another no-op Undo:** the flow's `addq` Undo does nothing.

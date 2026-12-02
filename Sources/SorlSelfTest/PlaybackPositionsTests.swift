@@ -7,12 +7,12 @@ import Testing
 
     @Test func remembersAndRoundTrips() throws {
         var store = PlaybackPositions()
-        store.record(2843, duration: mix, forKey: "p8ug6mn93xk", at: Date(timeIntervalSince1970: 1))
-        #expect(store["p8ug6mn93xk"]?.seconds == 2843)
-        #expect(store["p8ug6mn93xk"]?.duration == mix)
+        store.record(2843, duration: mix, forKey: "testMix0001", at: Date(timeIntervalSince1970: 1))
+        #expect(store["testMix0001"]?.seconds == 2843)
+        #expect(store["testMix0001"]?.duration == mix)
 
-        store.record(2900, duration: mix, forKey: "p8ug6mn93xk", at: Date(timeIntervalSince1970: 2))
-        #expect(store["p8ug6mn93xk"]?.seconds == 2900)
+        store.record(2900, duration: mix, forKey: "testMix0001", at: Date(timeIntervalSince1970: 2))
+        #expect(store["testMix0001"]?.seconds == 2900)
         #expect(store.entries.count == 1)
 
         let decoded = PlaybackPositions(decoding: try store.encoded())
@@ -22,7 +22,7 @@ import Testing
 
     @Test func ignoresShortTracks() {
         var store = PlaybackPositions()
-        store.record(120, duration: 213, forKey: "dQw4w9WgXcQ")
+        store.record(120, duration: 213, forKey: "testVideo01")
         store.record(120, duration: nil, forKey: "unknown")
         #expect(store.entries.isEmpty)
     }
@@ -88,10 +88,10 @@ import Testing
 
     @Test func looksUpAnyFormOfTheLink() {
         var store = PlaybackPositions()
-        store.record(1000, duration: mix, forKey: "p8ug6mn93xk")
-        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=p8ug6mn93xk&t=5s")!)?.seconds == 1000)
-        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=p8ug6mn93xk&amp;t=5s")!)?.seconds == 1000)
-        #expect(store.position(for: URL(string: "https://youtu.be/p8ug6mn93xk")!)?.seconds == 1000)
-        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")!) == nil)
+        store.record(1000, duration: mix, forKey: "testMix0001")
+        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=testMix0001&t=5s")!)?.seconds == 1000)
+        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=testMix0001&amp;t=5s")!)?.seconds == 1000)
+        #expect(store.position(for: URL(string: "https://youtu.be/testMix0001")!)?.seconds == 1000)
+        #expect(store.position(for: URL(string: "https://www.youtube.com/watch?v=testVideo01")!) == nil)
     }
 }

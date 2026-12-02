@@ -6,9 +6,9 @@ import Testing
     @Test func decodesLinesAndSkipsGarbage() {
         let entries = PlaylistEntry.decodeLines(Data(Fixtures.playlistLines.utf8))
         #expect(entries.count == 4)
-        #expect(entries[0].title == "Keynote — Blender Conference 2025")
+        #expect(entries[0].title == "Keynote — Sample Conference")
         #expect(entries[0].duration == 1508)
-        #expect(entries[0].playlistTitle == "Blender Conference 2025")
+        #expect(entries[0].playlistTitle == "Sample Conference")
         #expect(entries[2].isAvailable == false)
         #expect(entries[3].url.absoluteString == "https://www.youtube.com/watch?v=thirdVideo1")
     }
@@ -16,13 +16,13 @@ import Testing
     @Test func replaceSkipsUnavailableAndStartsAtVideo() {
         let entries = PlaylistEntry.decodeLines(Data(Fixtures.playlistLines.utf8))
         var q = UpNext()
-        let first = q.replace(with: entries, title: nil, sourceURL: nil, isMix: false, startVideoID: "hFzg41j68hg")
-        #expect(first?.videoID == "hFzg41j68hg")
-        #expect(q.sourceTitle == "Blender Conference 2025")
+        let first = q.replace(with: entries, title: nil, sourceURL: nil, isMix: false, startVideoID: "testVideo04")
+        #expect(first?.videoID == "testVideo04")
+        #expect(q.sourceTitle == "Sample Conference")
         #expect(q.upcoming.map(\.videoID) == ["thirdVideo1"])   // entries before the start are left out
         #expect(q.advance()?.videoID == "thirdVideo1")
         #expect(q.advance() == nil)
-        #expect(q.goBack()?.videoID == "hFzg41j68hg")
+        #expect(q.goBack()?.videoID == "testVideo04")
     }
 
     @Test func replaceStartsAtIndexWhenNoVideo() {
@@ -32,7 +32,7 @@ import Testing
             return q.replace(with: entries, title: nil, sourceURL: nil, isMix: false, startVideoID: v, startIndex: i)?.videoID
         }
         #expect(start(nil, 42) == entries[0].id)
-        #expect(start("missing", 2) == "hFzg41j68hg")
+        #expect(start("missing", 2) == "testVideo04")
         var empty = UpNext()
         #expect(empty.replace(with: [], title: nil, sourceURL: nil, isMix: false) == nil)
     }

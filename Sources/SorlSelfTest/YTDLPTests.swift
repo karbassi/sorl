@@ -18,7 +18,7 @@ import Testing
     @Test func extractsLastErrorLine() {
         let stderr = """
         WARNING: [youtube] something
-        ERROR: [youtube] aqz-KE-bpKQ: The page needs to be reloaded.
+        ERROR: [youtube] test-vid_02: The page needs to be reloaded.
         """
         #expect(YTDLPDiagnostics.lastErrorLine(in: stderr) == "The page needs to be reloaded.")
         #expect(YTDLPDiagnostics.lastErrorLine(in: "ERROR: unable to download video data: HTTP Error 403: Forbidden") == "unable to download video data: HTTP Error 403: Forbidden")
@@ -86,7 +86,7 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
 
 @Suite struct YTDLPClientTests {
     let executable = URL(fileURLWithPath: "/usr/local/bin/yt-dlp")
-    let link = LinkParser.parse("https://youtu.be/aqz-KE-bpKQ")!
+    let link = LinkParser.parse("https://youtu.be/test-vid_02")!
 
     @Test func fastClientFirstThenFallback() async throws {
         let runner = FakeRunner(results: [
@@ -95,14 +95,14 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         ])
         let client = YTDLPClient(executable: executable, jsRuntime: URL(fileURLWithPath: "/usr/local/bin/deno"), environment: [:], runner: runner)
         let track = try await client.resolve(link)
-        #expect(track.id == "aqz-KE-bpKQ")
+        #expect(track.id == "test-vid_02")
         #expect(runner.calls.count == 2)
         #expect(runner.calls[0].contains("youtube:player_client=visionos"))
         #expect(!runner.calls[1].contains("youtube:player_client=visionos"))
         #expect(runner.calls[0].contains("--js-runtimes"))
         #expect(runner.calls[0].contains("deno:/usr/local/bin/deno"))
         #expect(runner.calls[0].contains("--no-playlist"))
-        #expect(runner.calls[0].last == "https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+        #expect(runner.calls[0].last == "https://www.youtube.com/watch?v=test-vid_02")
     }
 
     @Test func hungFastClientFallsBackToDefaultClients() async throws {
@@ -110,7 +110,7 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
                                 errors: [YTDLPFailure.timedOut])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner, timeout: .seconds(45))
         let track = try await client.resolve(link)
-        #expect(track.id == "aqz-KE-bpKQ")
+        #expect(track.id == "test-vid_02")
         #expect(runner.calls.count == 2)
         #expect(runner.calls[0].contains("youtube:player_client=visionos"))
         #expect(!runner.calls[1].contains("youtube:player_client=visionos"))
@@ -141,13 +141,13 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
     @Test func nonYouTubeSkipsFastClient() async throws {
         let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(Fixtures.videoJSON.utf8), stderr: Data())])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
-        _ = try await client.resolve(LinkParser.parse("https://soundcloud.com/a/b")!)
+        _ = try await client.resolve(LinkParser.parse("https://audio.example.com/a/b")!)
         #expect(runner.calls.count == 1)
         #expect(!runner.calls[0].contains("--extractor-args"))
         // A supported site still runs once, restricted to real extractors.
         #expect(runner.calls[0].contains("--use-extractors"))
         #expect(runner.calls[0].contains(YTDLPClient.supportedExtractors))
-        #expect(runner.calls[0].last == "https://soundcloud.com/a/b")
+        #expect(runner.calls[0].last == "https://audio.example.com/a/b")
     }
 
     @Test func youTubeIsNotRestrictedToSiteExtractors() async throws {
@@ -174,19 +174,19 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
     @Test func playlistListing() async throws {
         let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(Fixtures.playlistLines.utf8), stderr: Data())])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
-        let entries = try await client.playlistEntries(LinkParser.parse("https://www.youtube.com/playlist?list=PLa1F2ddGya_8u-HEvmfCVuS_OImW8HaLd")!)
+        let entries = try await client.playlistEntries(LinkParser.parse("https://www.youtube.com/playlist?list=PLtestPlaylist_0001")!)
         #expect(entries.count == 4)
         #expect(runner.calls[0].contains("--flat-playlist"))
     }
 
     @Test func soundcloudSetListsAndEntriesAreNonYouTube() async throws {
         let scFlatJSON = """
-        {"_type": "url", "ie_key": "Soundcloud", "id": "83262328", "url": "https://soundcloud.com/ethmusic/adrian-ackers-hometown-outlaw", "title": "Adrian Ackers - Hometown Outlaw", "duration": 240, "playlist_title": "Adrian Ackers - The Bestest of Me", "playlist_id": "42684422"}
-        {"_type": "url", "ie_key": "Soundcloud", "id": "104885823", "url": "https://soundcloud.com/ethmusic/the-first-2013-compilation-all", "title": "The First 2013 Compilation", "duration": 300, "playlist_title": "Adrian Ackers - The Bestest of Me", "playlist_id": "42684422"}
+        {"_type": "url", "ie_key": "Soundcloud", "id": "100000002", "url": "https://soundcloud.com/sample-artist/sample-track-one", "title": "Sample Artist - Sample Track One", "duration": 240, "playlist_title": "Sample Artist - Sample Set", "playlist_id": "200000001"}
+        {"_type": "url", "ie_key": "Soundcloud", "id": "100000003", "url": "https://soundcloud.com/sample-artist/sample-track-two", "title": "Sample Track Two", "duration": 300, "playlist_title": "Sample Artist - Sample Set", "playlist_id": "200000001"}
         """
         let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(scFlatJSON.utf8), stderr: Data())])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
-        let setLink = try #require(LinkParser.parse("https://soundcloud.com/ethmusic/sets/adrian-ackers-the-bestest-of"))
+        let setLink = try #require(LinkParser.parse("https://soundcloud.com/sample-artist/sets/sample-set"))
         let entries = try await client.playlistEntries(setLink)
         #expect(runner.calls[0].contains("--flat-playlist"))
         #expect(entries.count == 2)

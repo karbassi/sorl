@@ -6,13 +6,13 @@
 
 **Just the sound. Quickly.**
 
-<img src="docs/screenshot.png" width="360" alt="Sorl panel">
+<img src="docs/panel.svg" width="360" alt="Sorl panel">
 
 </div>
 
 Sorl is a menu bar player for macOS. Paste a YouTube link, or one from any site yt-dlp supports, and it plays only the audio, in the background. Queue what's next, save what you love, and pick up where you left off.
 
-It plays the audio-only stream through the native macOS player, so there is no video decoding, no browser, and nothing to watch. It skips ads by never loading them: it plays the raw audio track directly, the same one AirPods and the Control Center Now Playing widget see.
+It plays the audio-only stream through the native macOS player, so there is no video decoding, no browser, and nothing to watch. AirPods and the Control Center Now Playing widget see it like any other player.
 
 Built for macOS 26 (Tahoe), and runs on macOS 15 (Sequoia), with a panel that follows light and dark mode and the accessibility display settings.
 
@@ -21,16 +21,16 @@ Say it as one syllable, like "soar" with an L on the end: sorl /soːɭ/. It's Sw
 ## Features
 
 - **Paste & play** any YouTube video, playlist, or Music link, or most other sites yt-dlp supports.
-- **No ads, no video.** Audio only; typically ~40 MB of memory while playing.
+- **Audio only.** No video layer; typically ~40 MB of memory while playing.
 - **Playback controls:** play/pause, back/forward 15 seconds, a scrubber, speeds from 0.75× to 2× with the pitch preserved, **repeat** (off / all / one), and **volume** with a mute toggle.
-- **Instant replays, no re-download.** After a YouTube track has been loaded for 20 seconds, its audio is saved to disk in the background. Replaying it, repeating it, or opening it from Recent then plays straight from the file, with no yt-dlp and no network, even days later. Settings sets how much to keep (1 to 10 GB, 2 GB by default), drops the least recently played tracks first, and has a **Clear** button.
+- **Instant replays.** After a YouTube track has been loaded for 20 seconds, Sorl keeps its audio in a local cache. Replaying it, repeating it, or opening it from Recent then starts at once, with no yt-dlp and no network, even days later. Settings sets how much to keep (1 to 10 GB, 2 GB by default), drops the least recently played tracks first, and has a **Clear** button.
 - **Up next:** add links to play next or at the end, reorder them, and see what already played. The queue survives a relaunch.
 - **Playlists and Mixes:** paste a playlist and it plays through, with next/previous; the next track is fetched ahead of time so changes are quick. A YouTube Mix (`list=RD…`) turns its first 50 tracks into the queue. YouTube only generates Mixes for some videos, mostly music; when there is none, just that video plays and Sorl says so.
 - **Chapters:** in a video with YouTube chapters (a DJ mix, say), the panel, the menu bar title, and Now Playing show the chapter playing now. Next/previous skip between chapters.
 - **Media keys & Now Playing:** the F7–F9 keys, AirPod taps, and the Control Center widget control Sorl with no setup.
 - **Global shortcuts:** configurable hotkeys for play/pause (`⌃⌥P`), cycle speed (`⌃⌥S`), open the panel (`⌃⌥Y`), and next/previous (`⌃⌥→` / `⌃⌥←`).
 - **Picks up where you left off:** anything 10 minutes or longer (a DJ mix, a podcast) remembers its position per video, across quits and restarts. Finish it, or scrub back to the start, and it starts over next time. A saved position beats a link's own `t=`.
-- **Long mixes start instantly:** YouTube throttles the native player's open-ended requests to about twice real time, which left multi-hour mixes stuck loading. Sorl reads the audio file's segment index and gives the player a playlist of those segments instead, so it fetches only the next few minutes, in ranges YouTube serves at full speed. A two-hour mix starts in well under a second, seeks anywhere instantly, and downloads about 5 MB up front rather than the whole file. Files without an index fall back to fetching in 1 MB ranges.
+- **Long mixes start instantly:** Sorl reads the audio file's segment index and gives the player a playlist of those segments, so it fetches only the next few minutes at a time. A two-hour mix starts in well under a second, seeks anywhere instantly, and loads about 5 MB up front rather than the whole file. Files without an index fall back to fetching in 1 MB ranges.
 - **Saved and Recent:** star the track you're hearing (from a Mix or playlist too) to keep it in Saved, and replay anything you played lately from Recent.
 - **Volume from the menu bar:** scroll over the icon to change volume; optionally show the track title next to the icon.
 - **Keyboard and VoiceOver:** with the panel open, Space plays or pauses, ←/→ skip 15 seconds, ↑/↓ change volume, and Esc goes back or closes. Every control has a VoiceOver label, and the scrubber reads as a time.
@@ -152,7 +152,7 @@ Percent-encode the `url` value (`&` becomes `%26`), or the link's own parameters
 1. You paste a link. Sorl classifies it (video / playlist / mix / other site).
 2. It runs `yt-dlp -j` to get the best audio-only stream (AAC in an MP4 container, which the native player can play), preferring the fast `visionos` client and falling back to yt-dlp's default clients.
 3. It plays that stream URL with `AVPlayer`: audio only, no video layer. A YouTube stream is played as an HLS playlist built from the file's own segment index, so only the part about to play is fetched.
-4. If the track stays loaded for 20 seconds, the whole audio file is downloaded in the background (in bounded ranges YouTube serves at full speed) into `~/Library/Caches/com.karbassi.sorl/Audio`. The next play of that track opens the file instead of the network.
+4. If a YouTube track stays loaded for 20 seconds, its audio is cached in the background, in bounded ranges, in `~/Library/Caches/com.karbassi.sorl/Audio`. The next play of that track opens the cache instead of the network.
 5. It publishes the track to macOS so media keys, AirPods, and Control Center work, and it keeps the panel, scrubber, and speed in sync.
 
 No video is ever downloaded or decoded. yt-dlp's reported duration is used for the progress bar because YouTube's audio files report a misleading length to the player. Resolved stream URLs are cached until they expire, so a replay of a track that isn't saved to disk yet still skips yt-dlp.
@@ -217,6 +217,8 @@ Tests live in `Sources/SorlSelfTest` and use [Swift Testing](https://developer.a
 ## Notes
 
 This is a personal-use tool. Respect YouTube's Terms of Service and creators' rights; don't use it to redistribute content. It streams for listening, and keeps audio only in its own cache.
+
+Sorl has no site-specific extraction code. yt-dlp, which you install yourself, finds each audio stream; Sorl then plays the stream it returns, fetching it in ranges as described above. Sorl doesn't bundle yt-dlp.
 
 ## Credit
 

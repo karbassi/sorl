@@ -5,16 +5,16 @@ import Testing
 @Suite struct TrackTests {
     @Test func decodesRealOutput() throws {
         let track = try Track.decode(fromYTDLPJSON: Data(Fixtures.videoJSON.utf8))
-        #expect(track.id == "aqz-KE-bpKQ")
-        #expect(track.title.hasPrefix("Big Buck Bunny"))
-        #expect(track.channel == "Blender")
+        #expect(track.id == "test-vid_02")
+        #expect(track.title.hasPrefix("Sample Video"))
+        #expect(track.channel == "Sample Channel")
         #expect(track.duration == 635)
         #expect(track.streamExtension == "m4a")
         #expect(track.audioCodec == "mp4a.40.2")
-        #expect(track.streamURL.host() == "rr3---sn-h5qzen7s.googlevideo.com")
+        #expect(track.streamURL.host() == "media.example.com")
         #expect(track.userAgent?.hasPrefix("Mozilla/5.0") == true)
         #expect(track.isYouTube)
-        #expect(track.artworkURL?.absoluteString == "https://i.ytimg.com/vi/aqz-KE-bpKQ/mqdefault.jpg")
+        #expect(track.artworkURL?.absoluteString == "https://i.ytimg.com/vi/test-vid_02/mqdefault.jpg")
         #expect(track.expiresAt == Date(timeIntervalSince1970: 1788564066))
     }
 

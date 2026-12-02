@@ -95,7 +95,7 @@ public enum YTDLPDiagnostics {
         let lines = stderr.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
         guard var line = lines.last(where: { $0.hasPrefix("ERROR:") }) ?? lines.last(where: { !$0.isEmpty }) else { return nil }
         if line.hasPrefix("ERROR:") { line = String(line.dropFirst("ERROR:".count)).trimmingCharacters(in: .whitespaces) }
-        // "[youtube] aqz-KE-bpKQ: The page needs to be reloaded" → "The page needs to be reloaded"
+        // "[youtube] test-vid_02: The page needs to be reloaded" → "The page needs to be reloaded"
         if line.hasPrefix("["), let close = line.firstIndex(of: "]") {
             var rest = line[line.index(after: close)...].trimmingCharacters(in: .whitespaces)
             if let colon = rest.firstIndex(of: ":"), rest[..<colon].allSatisfy({ !$0.isWhitespace }) {
