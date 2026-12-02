@@ -218,7 +218,7 @@ Tests live in `Sources/SorlSelfTest` and use [Swift Testing](https://developer.a
 
 This is a personal-use tool. Respect YouTube's Terms of Service and creators' rights; don't use it to redistribute content. It streams for listening, and keeps audio only in its own cache.
 
-Sorl contains no code for reading any site's streams. It hands links to yt-dlp, which you install yourself, and plays what yt-dlp returns. Sorl doesn't bundle yt-dlp.
+Sorl has no site-specific extraction code. yt-dlp, which you install yourself, finds each audio stream; Sorl then plays the stream it returns, fetching it in ranges as described above. Sorl doesn't bundle yt-dlp.
 
 ## Credit
 
