@@ -152,7 +152,7 @@ Percent-encode the `url` value (`&` becomes `%26`), or the link's own parameters
 1. You paste a link. Sorl classifies it (video / playlist / mix / other site).
 2. It runs `yt-dlp -j` to get the best audio-only stream (AAC in an MP4 container, which the native player can play), preferring the fast `visionos` client and falling back to yt-dlp's default clients.
 3. It plays that stream URL with `AVPlayer`: audio only, no video layer. A YouTube stream is played as an HLS playlist built from the file's own segment index, so only the part about to play is fetched.
-4. If the track stays loaded for 20 seconds, its audio is cached in the background, in bounded ranges, in `~/Library/Caches/com.karbassi.sorl/Audio`. The next play of that track opens the cache instead of the network.
+4. If a YouTube track stays loaded for 20 seconds, its audio is cached in the background, in bounded ranges, in `~/Library/Caches/com.karbassi.sorl/Audio`. The next play of that track opens the cache instead of the network.
 5. It publishes the track to macOS so media keys, AirPods, and Control Center work, and it keeps the panel, scrubber, and speed in sync.
 
 No video is ever downloaded or decoded. yt-dlp's reported duration is used for the progress bar because YouTube's audio files report a misleading length to the player. Resolved stream URLs are cached until they expire, so a replay of a track that isn't saved to disk yet still skips yt-dlp.
