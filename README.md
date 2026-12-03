@@ -18,6 +18,22 @@ Built for macOS 26 (Tahoe), and runs on macOS 15 (Sequoia), with a panel that fo
 
 Say it as one syllable, like "soar" with an L on the end: sorl /soːɭ/. It's Swedish for the murmur of voices.
 
+## Install
+
+```sh
+brew install --cask karbassi/tap/sorl
+```
+
+Homebrew also installs yt-dlp and deno, which Sorl uses but doesn't include: yt-dlp finds the audio, and deno is what yt-dlp needs for YouTube. Then open Sorl from Applications. Its icon appears in the menu bar: click it and paste a link.
+
+Sorl needs macOS 15 (Sequoia) or later. No Homebrew? Install it from [brew.sh](https://brew.sh) first.
+
+Sorl updates itself: it checks GitHub for a new release once a day and asks before installing it. Turn that off, or check now, in Settings → Updates.
+
+### Coming from Undertone
+
+On first launch Sorl moves your Undertone data over: Up next, Saved, Recent, playback positions, speed, hotkeys and the downloaded audio. It runs once and never overwrites anything Sorl already has. Launch at login doesn't carry over, so turn it on again in Settings. Then remove the old app with `brew uninstall --cask undertone`.
+
 ## Features
 
 - **Paste & play** any YouTube video, playlist, or Music link, or most other sites yt-dlp supports.
@@ -39,27 +55,11 @@ Say it as one syllable, like "soar" with an L on the end: sorl /soːɭ/. It's Sw
 ## Requirements
 
 - **macOS 15 (Sequoia) or later**, Apple silicon or Intel. On macOS 26 the panel is Liquid Glass; on 15 it uses the standard popover material.
-- **[yt-dlp](https://github.com/yt-dlp/yt-dlp) 2026.08.19 or newer** and a JavaScript runtime (**deno**), both from Homebrew. yt-dlp is the piece that finds the audio stream; YouTube changes often, so keep it current:
-
-  ```sh
-  brew install yt-dlp deno
-  ```
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp) 2026.08.19 or newer** and a JavaScript runtime (**deno**). Installing Sorl with Homebrew installs both. yt-dlp is the piece that finds the audio stream; YouTube changes often, so keep it current with `brew upgrade yt-dlp`.
 
   Sorl finds yt-dlp on the usual Homebrew paths automatically and tells you in the panel if it is missing or out of date. You can also point it at a specific binary in Settings.
 
-## Install
-
-```sh
-brew install --cask karbassi/tap/sorl
-```
-
-Sorl updates itself: it checks GitHub for a new release once a day and asks before installing it. Turn that off, or check now, in Settings → Updates.
-
-### Coming from Undertone
-
-On first launch Sorl moves your Undertone data over: Up next, Saved, Recent, playback positions, speed, hotkeys and the downloaded audio. It runs once and never overwrites anything Sorl already has. Launch at login doesn't carry over, so turn it on again in Settings. Then remove the old app with `brew uninstall --cask undertone`.
-
-### Build from source
+## Build from source
 
 Building needs the **Command Line Tools** (`xcode-select --install`) or Xcode, plus **[mise](https://mise.jdx.dev)** to run the tasks (`brew install mise`).
 
