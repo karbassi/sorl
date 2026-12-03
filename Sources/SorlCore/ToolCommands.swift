@@ -32,7 +32,7 @@ public struct ToolCommands: Equatable, Sendable {
         let fromHomebrew = resolved?.contains("/Cellar/") == true || ytdlpPath?.hasPrefix("/opt/homebrew/") == true
         if resolved?.contains("/pipx/venvs/") == true {
             updateYTDLP = "pipx upgrade yt-dlp"
-        } else if ytdlpPath?.hasPrefix("/opt/local/") == true {
+        } else if resolved?.hasPrefix("/opt/local/") == true || ytdlpPath?.hasPrefix("/opt/local/") == true {
             updateYTDLP = "sudo port upgrade yt-dlp"
         } else if let ytdlpPath, !fromHomebrew {
             // The standalone build updates itself. A plain pip install refuses `-U` and says to use pip instead,

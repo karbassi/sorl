@@ -24,6 +24,9 @@ import Testing
         #expect(pipx.updateYTDLP == "pipx upgrade yt-dlp")
         let ports = ToolCommands(ytdlpPath: "/opt/local/bin/yt-dlp", resolvedYTDLPPath: "/opt/local/bin/yt-dlp", brewInstalled: false, home: "/Users/me")
         #expect(ports.updateYTDLP == "sudo port upgrade yt-dlp")
+        // A link elsewhere on the search path into MacPorts is still MacPorts'.
+        let linkedPorts = ToolCommands(ytdlpPath: "/Users/me/.local/bin/yt-dlp", resolvedYTDLPPath: "/opt/local/bin/yt-dlp", brewInstalled: false, home: "/Users/me")
+        #expect(linkedPorts.updateYTDLP == "sudo port upgrade yt-dlp")
     }
 
     @Test func standaloneDownloadReplacesALinkInsteadOfWritingThroughIt() {
