@@ -2,6 +2,12 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.8.0](https://github.com/karbassi/sorl/releases/tag/v1.8.0) - 2026-12-03
+
+- Show yt-dlp and deno fix commands that work without Homebrew ([#36](https://github.com/karbassi/sorl/pull/36))
+  - When yt-dlp is missing or out of date, Settings shows the command that fits how it's installed on your Mac: Homebrew's if you use it, or yt-dlp's own updater if you don't.
+  - Without Homebrew, Settings shows the Terminal commands to install yt-dlp and deno yourself, and Sorl finds them on its own.
+
 ## [v1.7.0](https://github.com/karbassi/sorl/releases/tag/v1.7.0) - 2026-12-01
 
 - Play SoundCloud links and sets ([#31](https://github.com/karbassi/sorl/pull/31))
