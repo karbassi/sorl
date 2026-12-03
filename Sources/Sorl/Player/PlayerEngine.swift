@@ -1212,7 +1212,7 @@ final class PlayerEngine {
             let position = livePosition
             resolveAndPlay(link, startAt: position > 1 ? position : nil)
         } else {
-            fail("Playback failed: \(description)", suggestion: "Try again. If it keeps failing: brew upgrade yt-dlp")
+            fail("Playback failed: \(description)", suggestion: "Try again. If it keeps failing: \(service.commands.updateYTDLP)")
         }
     }
 
@@ -1248,7 +1248,7 @@ final class PlayerEngine {
             settings.lastLink = nil   // don't offer to reopen a link that can never play
         }
         if let failure = error as? YTDLPFailure {
-            fail(failure.message, suggestion: failure.suggestion)
+            fail(failure.message, suggestion: failure.suggestion(using: service.commands))
         } else {
             fail(error.localizedDescription, suggestion: nil)
         }

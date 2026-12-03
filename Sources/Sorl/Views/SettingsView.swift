@@ -39,7 +39,7 @@ struct SettingsView: View {
                 .frame(height: 32)
                 ScrollingList(accessibilityLabel: "Settings", position: $scroll) {
                     VStack(alignment: .leading, spacing: 0) {
-                        if let problem = ToolProblem(service.status) {
+                        if let problem = ToolProblem(service.status, denoFound: service.denoFound) {
                             ToolProblemCard(problem: problem)
                                 .padding(.bottom, 4)
                         }
@@ -528,16 +528,27 @@ struct ShortcutRecorder: View {
     }
 }
 
-/// yt-dlp missing, broken or out of date: what Settings says first.
+/// yt-dlp missing, broken or out of date, or deno missing: what Settings says first.
 enum ToolProblem {
-    case missing, outdated, broken(String)
+    case missing, outdated, broken(String), noDeno
 
-    init?(_ status: ToolStatus) {
+    /// - Parameter denoFound: whether deno, yt-dlp's JavaScript runtime for YouTube, was found.
+    init?(_ status: ToolStatus, denoFound: Bool) {
         switch status {
         case .missing: self = .missing
         case .outdated: self = .outdated
         case .broken(let message): self = .broken(message)
-        case .ready, .checking: return nil
+        case .ready:
+            guard !denoFound else { return nil }
+            self = .noDeno
+        case .checking: return nil
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .noDeno: return "YouTube can't play right now"
+        default: return "Videos can't play right now"
         }
     }
 
@@ -546,11 +557,12 @@ enum ToolProblem {
         case .missing: return "yt-dlp, the tool that fetches them, isn't installed. To install it:"
         case .outdated: return "yt-dlp, the tool that fetches them, is out of date. To update it:"
         case .broken(let message): return "yt-dlp, the tool that fetches them, isn't working (\(message)). To reinstall it:"
+        case .noDeno: return "yt-dlp needs deno to read YouTube, and it isn't installed. To install it:"
         }
     }
 }
 
-/// The orange card on top of Settings: the reason, the brew command with Copy, and Check again.
+/// The orange card on top of Settings: the reason, the install or update command with Copy, and Check again.
 struct ToolProblemCard: View {
     @Environment(YTDLPService.self) private var service
     @Environment(ToastCenter.self) private var toasts
@@ -567,7 +579,7 @@ struct ToolProblemCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Videos can't play right now")
+                    Text(problem.title)
                         .font(PanelStyle.title)
                         .foregroundStyle(PanelStyle.text)
                     Text(problem.reason)
@@ -579,7 +591,10 @@ struct ToolProblemCard: View {
                     Text(command)
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(PanelStyle.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .textSelection(.enabled)
+                        .help(command)
                     Spacer(minLength: 0)
                     TextButton(title: "Copy", help: "Copy the command") {
                         NSPasteboard.general.clearContents()
@@ -604,5 +619,8 @@ struct ToolProblemCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var command: String { service.installCommand }
+    private var command: String {
+        if case .noDeno = problem { return service.commands.installDeno }
+        return service.installCommand
+    }
 }

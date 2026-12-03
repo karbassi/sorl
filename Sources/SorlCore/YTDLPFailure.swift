@@ -5,7 +5,7 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
     case launchFailed(String)
     case timedOut
     case cancelled
-    /// yt-dlp is talking to a YouTube that changed under it. The fix is `brew upgrade yt-dlp`.
+    /// yt-dlp is talking to a YouTube that changed under it. The fix is updating yt-dlp (ToolCommands.updateYTDLP).
     case outdated(message: String)
     case missingJSRuntime(message: String)
     /// Private, removed, age-gated, geo-blocked or members-only.
@@ -29,12 +29,13 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
         }
     }
 
-    public var suggestion: String? {
+    /// What to do about it, with the commands that fit this Mac.
+    public func suggestion(using commands: ToolCommands) -> String? {
         switch self {
-        case .notInstalled: return "brew install yt-dlp"
-        case .outdated: return "Update it: brew upgrade yt-dlp"
-        case .missingJSRuntime: return "brew install deno"
-        case .invalidOutput, .failed: return "Try again; if it keeps failing: brew upgrade yt-dlp"
+        case .notInstalled: return commands.installYTDLP
+        case .outdated: return "Update it: \(commands.updateYTDLP)"
+        case .missingJSRuntime: return commands.installDeno
+        case .invalidOutput, .failed: return "Try again; if it keeps failing: \(commands.updateYTDLP)"
         case .network: return "Check your connection and try again."
         case .unsupported: return "Try a YouTube, SoundCloud, Bandcamp or Vimeo link."
         case .launchFailed, .timedOut, .cancelled, .unavailable: return nil
