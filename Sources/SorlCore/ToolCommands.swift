@@ -5,8 +5,10 @@ import Foundation
 /// came from Homebrew (or Homebrew is there to install it), pipx's or MacPorts' when yt-dlp came from those, and
 /// otherwise yt-dlp's standalone build and its own `-U`. Pure, so it's tested without touching the file system.
 public struct ToolCommands: Equatable, Sendable {
-    /// Downloads yt-dlp's standalone macOS build into ~/.local/bin, which Sorl searches (ToolPaths).
-    public static let ytdlpWithoutHomebrew = "curl -fL --create-dirs -o ~/.local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos && chmod +x ~/.local/bin/yt-dlp"
+    /// Downloads yt-dlp's standalone macOS build into ~/.local/bin, which Sorl searches (ToolPaths). It downloads
+    /// beside the target and moves into place, so a link already there (pipx's, into its venv) is replaced rather
+    /// than written through. No shell variables, so it pastes into fish as well as zsh.
+    public static let ytdlpWithoutHomebrew = "curl -fL --create-dirs -o ~/.local/bin/yt-dlp.download https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos && chmod +x ~/.local/bin/yt-dlp.download && mv -f ~/.local/bin/yt-dlp.download ~/.local/bin/yt-dlp"
     /// deno's installer puts it in ~/.deno/bin, which Sorl searches; `-y` skips its questions.
     public static let denoWithoutHomebrew = "curl -fsSL https://deno.land/install.sh | sh -s -- -y"
 

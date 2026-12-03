@@ -26,6 +26,13 @@ import Testing
         #expect(ports.updateYTDLP == "sudo port upgrade yt-dlp")
     }
 
+    @Test func standaloneDownloadReplacesALinkInsteadOfWritingThroughIt() {
+        // ~/.local/bin/yt-dlp may be pipx's link into its venv; `curl -o` on it would overwrite pipx's file.
+        let c = ToolCommands.ytdlpWithoutHomebrew
+        #expect(!c.contains("-o ~/.local/bin/yt-dlp "))
+        #expect(c.hasSuffix("&& mv -f ~/.local/bin/yt-dlp.download ~/.local/bin/yt-dlp"))
+    }
+
     @Test func otherYTDLPOnAHomebrewMacGetsItsOwnUpdate() {
         // A pip install in /usr/local: yt-dlp answers `-U` with its own "use pip" hint.
         let c = ToolCommands(ytdlpPath: "/usr/local/bin/yt-dlp", resolvedYTDLPPath: "/usr/local/bin/yt-dlp", brewInstalled: true, home: "/Users/me")
