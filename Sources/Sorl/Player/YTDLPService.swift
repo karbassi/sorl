@@ -26,6 +26,9 @@ final class YTDLPService {
     private(set) var executable: URL?
     private(set) var jsRuntime: URL?
     private(set) var searchPath = ""
+    /// Pinned by the demo harness (`sorl://demo?…&tools=…`); nil and false mean detect.
+    private(set) var simulatedCommands: ToolCommands?
+    private(set) var simulatedDenoMissing = false
 
     @ObservationIgnored private var environment: [String: String] = [:]
     @ObservationIgnored private let settings: AppSettings
@@ -43,8 +46,10 @@ final class YTDLPService {
 
     /// Kick off the initial locate+probe. Call once at launch.
     /// The demo harness's "yt-dlp out of date" state. Nothing re-probes until relaunch.
-    func simulate(_ status: ToolStatus) {
+    func simulate(_ status: ToolStatus, commands: ToolCommands? = nil, denoMissing: Bool = false) {
         self.status = status
+        simulatedCommands = commands
+        simulatedDenoMissing = denoMissing
     }
 
     func start() {
@@ -67,12 +72,25 @@ final class YTDLPService {
         return client
     }
 
+    /// How to install or update yt-dlp and deno on this Mac: Homebrew's commands when yt-dlp came from Homebrew
+    /// (or isn't installed and Homebrew is), yt-dlp's own otherwise.
+    var commands: ToolCommands {
+        if let simulatedCommands { return simulatedCommands }
+        return ToolCommands(ytdlpPath: executable?.path,
+                            resolvedYTDLPPath: executable?.resolvingSymlinksInPath().path,
+                            brewInstalled: ToolPaths.locate("brew", in: searchPath) != nil,
+                            home: NSHomeDirectory())
+    }
+
     var installCommand: String {
         switch status {
-        case .outdated: return "brew upgrade yt-dlp"
-        default: return "brew install yt-dlp"
+        case .outdated: return commands.updateYTDLP
+        default: return commands.installYTDLP
         }
     }
+
+    /// Whether deno, yt-dlp's JavaScript runtime for YouTube, was found.
+    var denoFound: Bool { !simulatedDenoMissing && jsRuntime != nil }
 
     /// Locates the tools and probes the version. Safe to call again (Recheck button, path change).
     func refresh(rereadLoginPath: Bool = false) async {

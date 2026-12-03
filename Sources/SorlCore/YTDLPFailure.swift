@@ -42,9 +42,6 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
         }
     }
 
-    /// Homebrew's wording. Kept only until the app passes real commands; checkpoint 2 removes it.
-    public var suggestion: String? { suggestion(using: .homebrew) }
-
     /// Whether trying again with yt-dlp's default client set is worthwhile.
     public var shouldRetryWithDefaultClients: Bool {
         switch self {

@@ -137,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// `sorl://demo?screen=g2&hover=<title>&appearance=light`: loads the design screens' fixtures (see `DemoFixtures`) and shows the
+    /// `sorl://demo?screen=g2&hover=<title>&appearance=light&tools=nobrew|standalone|nodeno`: loads the design screens' fixtures (see `DemoFixtures`) and shows the
     /// panel on that screen. Off unless the hidden `demoHarness` default is set; never touches real Saved/Recent/Up next.
     private func showDemo(_ query: [URLQueryItem]) {
         guard settings.demoHarnessEnabled else {
@@ -162,7 +162,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             engine.loadDemo(track: demo.track, upNext: demo.upNext, position: demo.position, playing: demo.playing,
                             downloaded: DemoFixtures.downloadedKeys, cacheBytes: 340 * 1_000_000)
             if demo.playbackFailed { engine.showDemoFailure() }
-            service.simulate(demo.ytdlpBroken ? .outdated(YTDLPVersion(2025, 6, 30)) : .ready(YTDLPVersion(2026, 10, 22)))
+            // `tools=nobrew`: neither Homebrew nor yt-dlp. `tools=standalone`: yt-dlp in ~/.local/bin and no Homebrew.
+            // `tools=nodeno`: that standalone yt-dlp, working, but no deno.
+            let home = NSHomeDirectory()
+            let standalone = ToolCommands(ytdlpPath: home + "/.local/bin/yt-dlp", resolvedYTDLPPath: home + "/.local/bin/yt-dlp", brewInstalled: false, home: home)
+            var status: ToolStatus = demo.ytdlpBroken ? .outdated(YTDLPVersion(2025, 6, 30)) : .ready(YTDLPVersion(2026, 10, 22))
+            var tools: ToolCommands?
+            var denoMissing = false
+            switch query.first(where: { $0.name == "tools" })?.value {
+            case "nobrew":
+                status = .missing
+                tools = ToolCommands(ytdlpPath: nil, resolvedYTDLPPath: nil, brewInstalled: false, home: home)
+            case "standalone":
+                tools = standalone
+            case "nodeno":
+                status = .ready(YTDLPVersion(2026, 10, 22))
+                tools = standalone
+                denoMissing = true
+            default:
+                break
+            }
+            service.simulate(status, commands: tools, denoMissing: denoMissing)
             // Screenshots in both modes without touching the system setting.
             switch query.first(where: { $0.name == "appearance" })?.value {
             case "light": NSApp.appearance = NSAppearance(named: .aqua)

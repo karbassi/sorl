@@ -42,7 +42,7 @@ import Testing
         #expect(YTDLPDiagnostics.classify(exitCode: 2, stderr: "something odd") == .failed(exitCode: 2, message: "something odd"))
         #expect(YTDLPFailure.outdated(message: "x").shouldRetryWithDefaultClients)
         #expect(!YTDLPFailure.unavailable(message: "x").shouldRetryWithDefaultClients)
-        #expect(YTDLPFailure.outdated(message: "x").suggestion == "Update it: brew upgrade yt-dlp")
+        #expect(YTDLPFailure.outdated(message: "x").suggestion(using: .homebrew) == "Update it: brew upgrade yt-dlp")
     }
 
     @Test func classifiesUnsupportedSites() {
@@ -54,7 +54,7 @@ import Testing
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: noExtractor) == .unsupported(host: "this site"))
         let failure = YTDLPFailure.unsupported(host: "apnews.com")
         #expect(failure.message == "Sorl can't play links from apnews.com.")
-        #expect(failure.suggestion != nil)
+        #expect(failure.suggestion(using: .homebrew) != nil)
         #expect(!failure.shouldRetryWithDefaultClients)
     }
 }
