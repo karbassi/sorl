@@ -4,10 +4,11 @@ name: Auto release
 # it, and calls release.yml to build and publish. Default bump is minor; the PR labels `major` and `patch` override
 # it, and `skip-release` leaves the PR out (it rides along, unlisted, with the next release).
 #
-# pull_request_target runs this file as it is on main and with a write token, even for a PR from a fork. It never
-# checks out the PR's code, only main, so nothing from the PR runs here.
+# Triggered by pull_request, not pull_request_target: GitHub blocks pull_request_target on public repos by default.
+# A PR from a branch in this repo gets the write token asked for below. A PR from a fork gets a read-only token, so
+# its run can't push and fails; that PR ships with the next release. Either way the job checks out main, not the PR.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
     branches: [main]
 
