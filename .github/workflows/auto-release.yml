@@ -4,12 +4,12 @@ name: Auto release
 # it, and calls release.yml to build and publish. Default bump is minor; the PR labels `major` and `patch` override
 # it, and `skip-release` leaves the PR out (it rides along, unlisted, with the next release).
 #
-# Triggered by pull_request, not pull_request_target: GitHub blocks pull_request_target on public repos by default.
-# A PR from a branch in this repo gets the write token asked for below. A PR from a fork gets a read-only token, so
-# its run can't push and fails; that PR ships with the next release. Either way the job checks out main, not the PR.
+# Triggered by a push to main, which is what a merge is. Not pull_request_target (GitHub blocks it on public repos by
+# default) and not pull_request (its ref is refs/pull/N/merge, which the release environment won't deploy from). A
+# push run's ref is main, its token can write, and it only ever runs main's code. The changelog commit and tag this
+# pushes don't start another run: pushes made with GITHUB_TOKEN never trigger workflows.
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
 
 # One release at a time, never cancelled. GitHub keeps one run pending and drops older pending ones, so a run
@@ -24,7 +24,7 @@ permissions: {}
 
 jobs:
   tag:
-    if: github.event.pull_request.merged == true && github.repository == 'karbassi/sorl'
+    if: github.repository == 'karbassi/sorl'
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the changelog commit and the tag
@@ -38,13 +38,27 @@ jobs:
           ref: main
           fetch-depth: 0 # every tag and merge since the last release
 
+      # The PR this push merged, if any. A merge commit's subject names it too; this also covers a squash merge. A push
+      # that merged no PR leaves it empty, and the script releases whatever merges it finds since the last tag.
+      - name: Find the merged PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].number // empty')
+          echo "PR: ${pr:-none}"
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
       - name: Changelog, commit and tag
         id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          EVENT_PR: ${{ github.event.pull_request.number }}
-          EVENT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          EVENT_PR: ${{ steps.pr.outputs.number }}
+          EVENT_SHA: ${{ github.sha }}
         # The script comes from main's checkout, like this file; nothing from the PR runs. It pushes the changelog
         # commit and the tag in one atomic push and recomputes from scratch if main moved; see its header.
         run: .github/scripts/auto-release.sh
