@@ -2,6 +2,12 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.9.0](https://github.com/karbassi/sorl/releases/tag/v1.9.0) - 2026-12-04
+
+- Download Sorl as a disk image ([#39](https://github.com/karbassi/sorl/pull/39))
+  - Prefer not to use Homebrew? Download Sorl.dmg from the latest release on GitHub, open it, and drag Sorl to Applications.
+  - Sorl doesn't include yt-dlp or deno. The README's "Without Homebrew" section has the two Terminal commands to install them yourself.
+
 ## [v1.8.0](https://github.com/karbassi/sorl/releases/tag/v1.8.0) - 2026-12-03
 
 - Show yt-dlp and deno fix commands that work without Homebrew ([#36](https://github.com/karbassi/sorl/pull/36))
