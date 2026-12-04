@@ -155,6 +155,57 @@ jobs:
           # Informational only: runners may have Gatekeeper off.
           spctl -a -t exec -vv build/Sorl.app || true
 
+      # make-dmg.sh runs dmgbuild with uvx.
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+
+      # Built from the stapled app, then signed, notarized and stapled itself, so a downloaded image opens with no
+      # warning. A failure here never blocks the release: the zip and appcast still ship, and the next step warns.
+      # A tag from before the disk image (rebuilt from the Actions tab) has no make-dmg.sh and releases without one.
+      - name: Create disk image
+        id: dmg
+        continue-on-error: true
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          if [ ! -f scripts/make-dmg.sh ]; then
+            echo "::notice::$TAG has no scripts/make-dmg.sh; releasing without a disk image"
+            exit 0
+          fi
+          OUT=Sorl.dmg bash scripts/make-dmg.sh
+          NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8" bash scripts/notarize.sh Sorl.dmg
+          xcrun stapler staple Sorl.dmg
+          xcrun stapler validate Sorl.dmg
+
+          # Same guard as the zip's (no signing material may ship), and the app inside must still be whole and stapled.
+          mnt="$RUNNER_TEMP/dmg-check"
+          mkdir -p "$mnt"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" Sorl.dmg >/dev/null
+          found=$(find "$mnt" -name '*.p12' -o -name '*.p8')
+          app_ok=true
+          codesign --verify --deep --strict "$mnt/Sorl.app" || app_ok=false
+          xcrun stapler validate "$mnt/Sorl.app" || app_ok=false
+          hdiutil detach "$mnt" -quiet
+          if [ -n "$found" ]; then
+            echo "::error::Signing material in the disk image"
+            exit 1
+          fi
+          if ! $app_ok; then
+            echo "::error::The app inside the disk image failed its signature or staple check"
+            exit 1
+          fi
+
+          # Informational only: runners may have Gatekeeper off.
+          spctl -a -t open --context context:primary-signature -vv Sorl.dmg || true
+          echo "dmg=Sorl.dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Warn about the disk image
+        if: steps.dmg.outcome == 'failure'
+        run: echo "::warning::The disk image step failed, so $TAG ships without Sorl.dmg. See the Create disk image log."
+
       # The in-app updater reads appcast.xml from the latest release. Both the stapled zip and the feed are signed
       # with the Sparkle EdDSA key (Info.plist's SUPublicEDKey), so a tampered download or feed is refused.
       - name: Write appcast
@@ -217,15 +268,18 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DMG: ${{ steps.dmg.outputs.dmg }}
         run: |
+          assets=(Sorl.zip appcast.xml)
+          if [ -n "$DMG" ]; then assets+=("$DMG"); fi
           # A rerun (e.g. after a failed tap dispatch) replaces the assets instead of failing.
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Sorl.zip appcast.xml --clobber
+            gh release upload "$TAG" "${assets[@]}" --clobber
             exit 0
           fi
           prerelease=""
           case "$TAG" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$TAG" Sorl.zip appcast.xml \
+          gh release create "$TAG" "${assets[@]}" \
             --verify-tag \
             --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \

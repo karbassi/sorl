@@ -26,9 +26,28 @@ brew install --cask karbassi/tap/sorl
 
 Homebrew also installs yt-dlp and deno, which Sorl uses but doesn't include: yt-dlp finds the audio, and deno is what yt-dlp needs for YouTube. Then open Sorl from Applications. Its icon appears in the menu bar: click it and paste a link.
 
-Sorl needs macOS 15 (Sequoia) or later. No Homebrew? Install it from [brew.sh](https://brew.sh) first.
+Sorl needs macOS 15 (Sequoia) or later. No Homebrew? See [Without Homebrew](#without-homebrew) below.
 
 Sorl updates itself: it checks GitHub for a new release once a day and asks before installing it. Turn that off, or check now, in Settings → Updates.
+
+### Without Homebrew
+
+Sorl doesn't include yt-dlp or deno, so you install them yourself. Without Homebrew:
+
+1. Download [Sorl.dmg](https://github.com/karbassi/sorl/releases/latest/download/Sorl.dmg), open it, and drag Sorl to Applications.
+2. Install yt-dlp, the tool that finds the audio. In Terminal:
+
+   ```sh
+   curl -fL --create-dirs -o ~/.local/bin/yt-dlp.download https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos && chmod +x ~/.local/bin/yt-dlp.download && mv -f ~/.local/bin/yt-dlp.download ~/.local/bin/yt-dlp
+   ```
+
+3. Install deno, which yt-dlp needs for YouTube:
+
+   ```sh
+   curl -fsSL https://deno.land/install.sh | sh -s -- -y
+   ```
+
+Sorl finds both on its own. To update yt-dlp later, run `~/.local/bin/yt-dlp -U`; Settings shows the same command when it's out of date.
 
 ### Coming from Undertone
 
@@ -57,7 +76,7 @@ On first launch Sorl moves your Undertone data over: Up next, Saved, Recent, pla
 - **macOS 15 (Sequoia) or later**, Apple silicon or Intel. On macOS 26 the panel is Liquid Glass; on 15 it uses the standard popover material.
 - **[yt-dlp](https://github.com/yt-dlp/yt-dlp) 2026.08.19 or newer** and a JavaScript runtime (**deno**). Installing Sorl with Homebrew installs both. yt-dlp is the piece that finds the audio stream; YouTube changes often, so keep it current with `brew upgrade yt-dlp`.
 
-  Sorl finds yt-dlp on the usual Homebrew paths automatically and tells you in the panel if it is missing or out of date. You can also point it at a specific binary in Settings.
+  Sorl finds yt-dlp on the usual Homebrew paths and in `~/.local/bin` automatically and tells you in the panel if it is missing or out of date. You can also point it at a specific binary in Settings.
 
 ## Build from source
 
@@ -75,6 +94,7 @@ Other tasks (`mise tasks` lists them):
 | Command | What it does |
 |---|---|
 | `mise run build` | Build `build/Sorl.app` without installing. Ad-hoc signed unless the signing variables are set (see Signing). |
+| `mise run dmg` | Build, then pack an unsigned `build/Sorl.dmg` the way releases do. Needs `uv` (`brew install uv`). |
 | `mise run run` | Build and launch from `build/`. |
 | `mise run dev` | Build and run in the foreground with logs in the terminal. |
 | `mise run test` | Run the unit tests. |
@@ -187,6 +207,8 @@ YouTube does not offer a stable public audio URL, and it changes how streams are
 brew upgrade yt-dlp
 ```
 
+Without Homebrew, run `~/.local/bin/yt-dlp -U` instead.
+
 The panel says so when it detects a failure that looks version-related (a 403, "requested format is not available", "the page needs to be reloaded", and similar).
 
 ## Project layout
@@ -208,8 +230,8 @@ Tests live in `Sources/SorlSelfTest` and use [Swift Testing](https://developer.a
 
 ## Troubleshooting
 
-- **"yt-dlp isn't installed" / playback fails immediately.** Run `brew install yt-dlp deno`, then Recheck in the panel. Run `mise run doctor` to see what Sorl sees.
-- **A 403, or "requested format is not available".** yt-dlp is behind YouTube. `brew upgrade yt-dlp`.
+- **"yt-dlp isn't installed" / playback fails immediately.** Run `brew install yt-dlp deno`, then Recheck in the panel. Run `mise run doctor` to see what Sorl sees. Without Homebrew, see [Without Homebrew](#without-homebrew).
+- **A 403, or "requested format is not available".** yt-dlp is behind YouTube. `brew upgrade yt-dlp`, or `~/.local/bin/yt-dlp -U` if you installed it without Homebrew.
 - **A specific video won't play** but others do. It may be private, age-restricted, members-only, or region-blocked. Sorl will say which.
 - **A Mix plays only one video.** YouTube generates Mixes only for some videos (mostly music). Without one, Sorl says so and plays the video.
 - **Open at login is greyed out.** Run the built app (`mise run install`), not a bare `swift run` build.
