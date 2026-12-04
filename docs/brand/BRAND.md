@@ -18,6 +18,7 @@ Sorl is a macOS menu bar app. Paste a YouTube link, or a link to any site yt-dlp
 | `sorl-glyph-loading.svg` | Menu bar glyph: resolving a link. The wave drawn as dots. |
 | `sorl-glyph-playing.svg` | Menu bar glyph: playing. One full wave. |
 | `sorl-glyph-paused.svg` | Menu bar glyph: paused. The wave breaks at its midpoint. |
+| `dmg-background.svg` | The disk image's Finder window background (see "Disk image"). Rendered to `Resources/DMG/background.png` and `background@2x.png`. |
 
 ## App icon
 
@@ -32,6 +33,13 @@ Sorl is a macOS menu bar app. Paste a YouTube link, or a link to any site yt-dlp
 - Template images: black on transparent, 18 × 18 pt viewBox, 1.7 pt round strokes. Set `isTemplate = true` so macOS tints them for light and dark menu bars.
 - The four states differ by shape, never only by color or opacity: idle (bump), loading (dots), playing (wave), paused (broken wave).
 - These map to the four states in `StatusItemController.updateIcon()`: `isResolving` is loading, `isPlaying` is playing, a loaded track that isn't playing is paused, and no track is idle.
+
+## Disk image
+
+- The `Sorl.dmg` window is 640 × 400 on a paper gradient (#FBF8F2 to #E4DED2), with one graphite (#3D4349) thread and an arrowhead running from the app to the Applications folder.
+- No text in the art: nothing to translate, and no SF glyphs baked into an image.
+- Finder keeps icon labels black on a picture background in both light and dark mode, so the light paper reads in both.
+- To change it, edit `dmg-background.svg`, then render both PNGs again: `rsvg-convert -w 640 -h 400` and `-w 1280 -h 800`.
 
 ## Wordmark
 
