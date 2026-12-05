@@ -1,0 +1,89 @@
+name: Changelog page
+
+# Renders CHANGELOG.md into sorl.karbassi.com/changelog/ (the gh-pages branch).
+#
+# Called by auto-release.yml after a release succeeds. It can't be an `on: push` trigger: the changelog commit that
+# auto-release.yml pushes is made with GITHUB_TOKEN, and pushes made with GITHUB_TOKEN start no workflow. It runs
+# against the latest main, which already has the new section.
+#
+# It never touches a release: it only reads main and writes the gh-pages branch. If it fails, the release has already
+# shipped, but the Auto release run shows red (`continue-on-error` isn't allowed on a `uses:` job). Run it by hand from
+# the Actions tab to retry.
+#
+# gh-pages must accept pushes from github-actions[bot]: no branch protection or ruleset that blocks it.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# One render at a time, never cancelled, so two runs can't race to push the same page.
+concurrency:
+  group: changelog-page
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  render:
+    if: github.repository == 'karbassi/sorl'
+    runs-on: ubuntu-latest
+    # A called workflow can't raise permissions above what its caller's job grants; auto-release.yml grants these.
+    permissions:
+      contents: write # push to gh-pages
+      pages: write # request a Pages build
+
+    steps:
+      # Read-only: the converter and CHANGELOG.md come from main's latest commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+
+      # Keeps its credentials: this is the checkout the render step pushes from.
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+
+      - name: Converter tests
+        run: python3 -I main/.github/scripts/test_changelog_page.py
+
+      # Rewrites changelog/index.html in place and pushes only if it changed. If the push is rejected (gh-pages moved),
+      # starts over from the new gh-pages, and gives up after 3 tries. A converter error fails the step.
+      - name: Render and push
+        id: render
+        working-directory: site
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            out=$(python3 -I ../main/.github/scripts/changelog-page.py ../main/CHANGELOG.md changelog/index.html)
+            echo "$out"
+            case "$(tail -n 1 <<<"$out")" in
+              updated) ;;
+              unchanged | ::notice::*) exit 0 ;;
+              *)
+                echo "::error::Unexpected converter output"
+                exit 1
+                ;;
+            esac
+            git add changelog/index.html
+            git commit -m "Update the changelog page"
+            if git push origin HEAD:gh-pages; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt of 3); starting over from the new gh-pages"
+            git fetch origin gh-pages
+            git reset --hard origin/gh-pages
+          done
+          echo "::error::gh-pages kept moving; gave up after 3 tries"
+          exit 1
+
+      # A push made with GITHUB_TOKEN may not start a Pages build, so ask for one.
+      - name: Request a Pages build
+        if: steps.render.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
