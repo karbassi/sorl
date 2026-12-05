@@ -6,6 +6,8 @@
 
 **Just the sound. Quickly.**
 
+<a href="https://sorl.karbassi.com/">sorl.karbassi.com</a>
+
 <img src="docs/panel.svg" width="360" alt="Sorl panel">
 
 </div>
