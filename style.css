@@ -397,6 +397,85 @@ a:hover {
   padding-block: 0.25rem;
 }
 
+/* What's new: the page's own intro, and the release list the changelog job fills in. */
+
+.lockup-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.changelog > h1 {
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.intro {
+  margin: 1.25rem 0 3rem;
+  color: var(--secondary);
+}
+
+.changelog {
+  padding-block-end: 3rem;
+}
+
+.release {
+  padding-block: 0 3rem;
+  overflow-wrap: anywhere;
+}
+
+.release h2 {
+  margin-block-end: 1rem;
+  font-size: 1.125rem;
+  scroll-margin-block-start: 1.5rem;
+}
+
+.release h2 a {
+  color: var(--text);
+}
+
+.release h2 time {
+  color: var(--secondary);
+  font-weight: 400;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes > li + li {
+  margin-block-start: 1rem;
+}
+
+.changes > li > a {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.changes ul {
+  margin: 0.375rem 0 0;
+  padding-inline-start: 1.25rem;
+  color: var(--secondary);
+  font-size: 1rem;
+  list-style: disc;
+}
+
+.changes ul li + li {
+  margin-block-start: 0.25rem;
+}
+
+.changes code {
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
 /* 404 */
 
 .not-found {
