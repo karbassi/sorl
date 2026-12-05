@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="304" viewBox="0 0 340 304" role="img" aria-label="The Sorl panel playing a track">
+  <title>Sorl panel</title>
+  <!--
+    Drawn by hand, not a screenshot: the track and artwork are made up. Colors follow docs/brand/BRAND.md (Ink) and
+    switch with the viewer's light or dark setting. The panel is at rest (no pointer over it), so the star, ±15, the
+    speed/volume row, the scrubber knob and the + are hidden, and the repeat mark sits beside the time, as in
+    PlayerView.swift. Hidden controls keep their space, so the layout matches the hover state.
+    The scrubber, clock and cache band loop every 20 s (SMIL). Without animation it still shows the first frame.
+    Track: 4:12 (252 s), playing 1:05 → 1:25. Track x 20…320, so a second is 300/252 = 1.19 px.
+    Cache band: 45% → 100% by 14 s, then it fades out and the downloaded ⤓ appears by the time, pushing the repeat
+    mark left, as in PlayerScrubber.swift.
+  -->
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; }
+    .num { font-variant-numeric: tabular-nums; }
+    .bg { fill: #f6f6f8; }
+    .ft { fill: #ececef; }
+    .edge { fill: none; stroke: #000; stroke-opacity: .1; }
+    .t1 { fill: #1d1d1f; }
+    .t2 { fill: #6e6e73; }
+    .acc { fill: #3d4349; }
+    .on { fill: #fff; }
+    .track { fill: #dcdce1; }
+    .band { fill: #000; fill-opacity: .06; }
+    .handle { fill: #c7c7cc; }
+    .i { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .g { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #1d1d1f; }
+    .ink2 { stroke: #6e6e73; }
+    .inka { stroke: #3d4349; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1c1e; }
+      .ft { fill: #252527; }
+      .edge { stroke: #fff; stroke-opacity: .12; }
+      .t1 { fill: #f5f5f7; }
+      .t2 { fill: #98989d; }
+      .acc { fill: #e4ded2; }
+      .on { fill: #15171a; }
+      .track { fill: #3a3a3c; }
+      .band { fill: #fff; fill-opacity: .07; }
+      .handle { fill: #48484a; }
+      .ink { stroke: #f5f5f7; }
+      .ink2 { stroke: #98989d; }
+      .inka { stroke: #e4ded2; }
+    }
+  </style>
+  <defs>
+    <clipPath id="panel"><rect width="340" height="304" rx="18"/></clipPath>
+    <clipPath id="art"><rect x="20" y="18" width="64" height="64" rx="10"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22314a"/>
+      <stop offset=".55" stop-color="#7a5f7d"/>
+      <stop offset="1" stop-color="#e5a173"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Panel and the Up next bar -->
+  <g clip-path="url(#panel)">
+    <rect class="bg" width="340" height="304"/>
+    <rect class="ft" y="252" width="340" height="52"/>
+  </g>
+  <rect class="edge" x=".5" y=".5" width="339" height="303" rx="17.5"/>
+
+  <!-- Artwork: a ferry at dusk -->
+  <g clip-path="url(#art)">
+    <rect x="20" y="18" width="64" height="64" fill="url(#sky)"/>
+    <circle cx="56" cy="58" r="10" fill="#f8dcae"/>
+    <rect x="20" y="60" width="64" height="22" fill="#1b2638"/>
+    <path d="M42 66h26M47 71h16M51 76h8" stroke="#f8dcae" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M26 60h17l-2.5 3.5h-12z" fill="#0f1622"/>
+    <path d="M30 56.5h9v3.5h-9z" fill="#0f1622"/>
+    <circle cx="32.5" cy="58.2" r=".8" fill="#f8dcae"/>
+    <circle cx="35.5" cy="58.2" r=".8" fill="#f8dcae"/>
+  </g>
+
+  <!-- Title and channel (the star is hidden at rest unless the track is saved) -->
+  <text class="t1" x="98" y="45" font-size="14" font-weight="600">Night Ferry</text>
+  <text class="t2" x="98" y="64" font-size="13">Sound Island</text>
+
+  <!-- Cache band: the share saved for next time, knob-tall under the track -->
+  <rect class="band" x="20" y="103" width="135" height="18" rx="9">
+  </rect>
+
+  <!-- Scrubber: 1:05 → 1:25 of 4:12 (the knob shows only on hover) -->
+  <rect class="track" x="20" y="109" width="300" height="6" rx="3"/>
+  <rect class="acc" x="20" y="109" width="77.38" height="6" rx="3">
+  </rect>
+
+  <!-- Beside the time: the repeat mark (repeat is on), then the downloaded ⤓ once the whole track is saved -->
+  <g class="g inka" transform="translate(274 133)">
+    <g transform="scale(.6)" stroke-width="2.2"><path d="M-7 -1.5v-1a3.5 3.5 0 0 1 3.5 -3.5h10.5M4 -9l3 3-3 3M7 1.5v1a3.5 3.5 0 0 1 -3.5 3.5h-10.5M-4 9l-3 -3 3 -3"/></g>
+  </g>
+  <g class="g inka" transform="translate(274 133)" opacity="0">
+    <path d="M0 -5V2.5M-3.2 -.8L0 2.5L3.2 -.8M-4.5 5H4.5"/>
+  </g>
+
+  <!-- Clock: one elapsed / remaining pair per second, each shown for its second of the loop -->
+  <g class="t2 num" font-size="11">
+    <g><text x="20" y="137">1:05</text><text x="320" y="137" text-anchor="end">−3:07</text></g>
+    <g opacity="0"><text x="20" y="137">1:06</text><text x="320" y="137" text-anchor="end">−3:06</text></g>
+    <g opacity="0"><text x="20" y="137">1:07</text><text x="320" y="137" text-anchor="end">−3:05</text></g>
+    <g opacity="0"><text x="20" y="137">1:08</text><text x="320" y="137" text-anchor="end">−3:04</text></g>
+    <g opacity="0"><text x="20" y="137">1:09</text><text x="320" y="137" text-anchor="end">−3:03</text></g>
+    <g opacity="0"><text x="20" y="137">1:10</text><text x="320" y="137" text-anchor="end">−3:02</text></g>
+    <g opacity="0"><text x="20" y="137">1:11</text><text x="320" y="137" text-anchor="end">−3:01</text></g>
+    <g opacity="0"><text x="20" y="137">1:12</text><text x="320" y="137" text-anchor="end">−3:00</text></g>
+    <g opacity="0"><text x="20" y="137">1:13</text><text x="320" y="137" text-anchor="end">−2:59</text></g>
+    <g opacity="0"><text x="20" y="137">1:14</text><text x="320" y="137" text-anchor="end">−2:58</text></g>
+    <g opacity="0"><text x="20" y="137">1:15</text><text x="320" y="137" text-anchor="end">−2:57</text></g>
+    <g opacity="0"><text x="20" y="137">1:16</text><text x="320" y="137" text-anchor="end">−2:56</text></g>
+    <g opacity="0"><text x="20" y="137">1:17</text><text x="320" y="137" text-anchor="end">−2:55</text></g>
+    <g opacity="0"><text x="20" y="137">1:18</text><text x="320" y="137" text-anchor="end">−2:54</text></g>
+    <g opacity="0"><text x="20" y="137">1:19</text><text x="320" y="137" text-anchor="end">−2:53</text></g>
+    <g opacity="0"><text x="20" y="137">1:20</text><text x="320" y="137" text-anchor="end">−2:52</text></g>
+    <g opacity="0"><text x="20" y="137">1:21</text><text x="320" y="137" text-anchor="end">−2:51</text></g>
+    <g opacity="0"><text x="20" y="137">1:22</text><text x="320" y="137" text-anchor="end">−2:50</text></g>
+    <g opacity="0"><text x="20" y="137">1:23</text><text x="320" y="137" text-anchor="end">−2:49</text></g>
+    <g opacity="0"><text x="20" y="137">1:24</text><text x="320" y="137" text-anchor="end">−2:48</text></g>
+  </g>
+
+  <!-- Transport at rest: previous, pause, next (±15 are hidden) -->
+  <g class="i ink" transform="translate(54 185)"><path d="M-6 -7v14M6 -6.5L-3 0l9 6.5z"/></g>
+  <circle class="acc" cx="170" cy="185" r="26"/>
+  <rect class="on" x="161.5" y="174" width="6" height="22" rx="2"/>
+  <rect class="on" x="172.5" y="174" width="6" height="22" rx="2"/>
+  <g class="i ink" transform="translate(286 185) scale(-1 1)"><path d="M-6 -7v14M6 -6.5L-3 0l9 6.5z"/></g>
+
+  <!-- The speed / repeat / volume / settings row is hidden at rest but keeps its space -->
+
+  <!-- Up next bar (the + is hidden at rest) -->
+  <rect class="handle" x="152" y="259" width="36" height="5" rx="2.5"/>
+  <text x="20" y="287" font-size="13"><tspan class="t1" font-weight="600">Up next</tspan><tspan class="t2" dx="8">Tidal drift, live</tspan></text>
+  <path class="i ink2" transform="translate(283 282)" d="M-6 3l6 -6 6 6"/>
+</svg>

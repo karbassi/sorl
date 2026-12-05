@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorl · Just the sound. Quickly.</title>
+  <meta name="description" content="Sorl is a menu bar player for macOS. Paste a YouTube link, or one from any site yt-dlp supports, and it plays only the audio, in the background. Queue what's next, save what you love, and pick up where you left off.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+  <link rel="canonical" href="https://sorl.ali.codes/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sorl">
+  <meta property="og:description" content="Sorl is a menu bar player for macOS. Paste a YouTube link, or one from any site yt-dlp supports, and it plays only the audio, in the background. Queue what's next, save what you love, and pick up where you left off.">
+  <meta property="og:url" content="https://sorl.ali.codes/">
+  <meta property="og:image" content="https://sorl.ali.codes/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="copy.js" defer></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <div class="lockup"><img src="assets/icon-128.png" width="64" height="64" alt=""><span class="wordmark" translate="no">sorl</span></div>
+    <a class="header-link" href="https://github.com/karbassi/sorl">GitHub</a>
+  </header>
+
+  <main>
+    <div class="hero wrap">
+      <div class="hero-text">
+        <h1>Just the sound. Quickly.</h1>
+        <p class="lede">Sorl is a menu bar player for macOS. Paste a YouTube link, or one from any site yt-dlp supports, and it plays only the audio, in the background. Queue what's next, save what you love, and pick up where you left off.</p>
+        <p class="cta"><a class="download" href="https://github.com/karbassi/sorl/releases/latest/download/Sorl.dmg">Download for Mac</a></p>
+        <p class="meta">macOS 15 or later · Apple silicon and Intel · Free and open source</p>
+        <p class="or">Or with Homebrew:</p>
+        <div class="copy">
+          <code id="cmd-brew">brew install --cask karbassi/tap/sorl</code>
+          <button type="button" data-copy="cmd-brew" hidden aria-live="polite">Copy</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/panel-still-dark.svg"><source media="(prefers-reduced-motion: reduce)" srcset="assets/panel-still.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/panel-dark.svg"><img src="assets/panel.svg" width="340" height="304" alt="The Sorl panel playing Night Ferry by Sound Island, with Up next below"></picture>
+      </div>
+    </div>
+
+    <section class="section wrap">
+      <h2>What it does</h2>
+      <ul class="features">
+        <li>
+          <h3>Paste and play</h3>
+          <p>Paste a link from YouTube, SoundCloud or most sites yt-dlp supports, and the audio starts.</p>
+        </li>
+        <li>
+          <h3>Audio only</h3>
+          <p>There's no video and no browser, and nothing to watch.</p>
+        </li>
+        <li>
+          <h3>Picks up where you left off</h3>
+          <p>Long mixes and podcasts remember their place, across quits and restarts.</p>
+        </li>
+        <li>
+          <h3>Up next, Saved and Recent</h3>
+          <p>Queue what's next, star what you love, and replay what you heard lately.</p>
+        </li>
+        <li>
+          <h3>Your keys just work</h3>
+          <p>Media keys, AirPods and the Now Playing widget control Sorl with no setup.</p>
+        </li>
+        <li>
+          <h3>Stays out of the way</h3>
+          <p>No Dock icon, little memory, and quitting stops everything.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section wrap">
+      <h2 id="install">Install</h2>
+      <div class="paths">
+        <div class="path">
+          <h3>With Homebrew</h3>
+          <div class="copy">
+            <code id="cmd-brew-2">brew install --cask karbassi/tap/sorl</code>
+            <button type="button" data-copy="cmd-brew-2" hidden aria-live="polite">Copy</button>
+          </div>
+          <p>Homebrew also installs yt-dlp and deno, which Sorl uses but doesn't include: yt-dlp finds the audio, and deno is what yt-dlp needs for YouTube. Then open Sorl from Applications. Its icon appears in the menu bar: click it and paste a link.</p>
+        </div>
+        <div class="path">
+          <h3 id="without-homebrew">Without Homebrew</h3>
+          <p>Sorl doesn't include yt-dlp or deno, so you install them yourself.</p>
+          <ol class="steps">
+            <li>
+              <p>Download <a href="https://github.com/karbassi/sorl/releases/latest/download/Sorl.dmg">Sorl.dmg</a>, open it, and drag Sorl to Applications.</p>
+            </li>
+            <li>
+              <p>Install yt-dlp, the tool that finds the audio. In Terminal:</p>
+              <div class="copy">
+                <code id="cmd-ytdlp">curl -fL --create-dirs -o ~/.local/bin/yt-dlp.download https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos &amp;&amp; chmod +x ~/.local/bin/yt-dlp.download &amp;&amp; mv -f ~/.local/bin/yt-dlp.download ~/.local/bin/yt-dlp</code>
+                <button type="button" data-copy="cmd-ytdlp" hidden aria-live="polite">Copy</button>
+              </div>
+            </li>
+            <li>
+              <p>Install deno, which yt-dlp needs for YouTube:</p>
+              <div class="copy">
+                <code id="cmd-deno">curl -fsSL https://deno.land/install.sh | sh -s -- -y</code>
+                <button type="button" data-copy="cmd-deno" hidden aria-live="polite">Copy</button>
+              </div>
+            </li>
+          </ol>
+          <p>Sorl finds both on its own. When yt-dlp is out of date, Settings shows the command that updates it.</p>
+        </div>
+      </div>
+      <p class="note">Sorl needs macOS 15 (Sequoia) or later. It updates itself: it checks GitHub for a new release once a day and asks before installing it.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Say it like "soar" with an L on the end: sorl /soːɭ/. It's Swedish for the murmur of voices.</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/karbassi/sorl">Source on GitHub</a></li>
+        <li><a href="https://github.com/karbassi/sorl/blob/main/CHANGELOG.md">What's new</a></li>
+        <li><a href="https://github.com/karbassi/sorl/blob/main/LICENSE">MIT License</a></li>
+      </ul>
+      <p>Inspired by and forked from <a href="https://github.com/JoaoCVerissimo/undertone">Undertone</a> by João Veríssimo.</p>
+      <p>Sorl is for listening. Respect YouTube's Terms of Service and creators' rights.</p>
+    </div>
+  </footer>
+</body>
+</html>
