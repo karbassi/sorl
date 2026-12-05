@@ -82,7 +82,7 @@ The brand palette is **Ink**: graphite and paper. It's neutral, so the app sits 
 - **Alternates:** "The murmur in the background." and "Paste a link. Keep the sound. Close the tab."
 - **Short description:** Sorl is a menu bar player for macOS. Paste a YouTube link, or one from any site yt-dlp supports, and it plays only the audio, in the background. Queue what's next, save what you love, and pick up where you left off.
 - **How to say it:** One syllable, like "soar" with an L on the end: sorl /soːɭ/. Swedish for the murmur of voices.
-- **Credit:** Inspired by and forked from [Undertone](https://github.com/JoaoCVerissimo/undertone) by João Veríssimo (MIT).
+- **Credit:** Made by [Ali Karbassi](https://karbassi.com/) to solve his own problem. That's the website footer's line. Sorl is a fork of [Undertone](https://github.com/JoaoCVerissimo/undertone) by João Veríssimo (MIT), and that credit stays in the README and LICENSE.
 - **Tone:** plain and calm. Say what happens ("Added to Up next"), not how the app works. No exclamation marks.
 
 ## License
