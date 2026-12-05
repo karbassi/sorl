@@ -31,7 +31,194 @@
     <h1>What's new</h1>
     <p class="intro">Every release of Sorl, newest first. Sorl updates itself, so new versions arrive on their own.</p>
 <!-- changelog:start -->
-<p>The full list is in the <a href="https://github.com/karbassi/sorl/blob/main/CHANGELOG.md">changelog on GitHub</a>.</p>
+<section class="release" id="v1-9-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.9.0">v1.9.0</a> <time datetime="2026-12-04">December 4, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/39">Download Sorl as a disk image</a>
+<ul>
+<li>Prefer not to use Homebrew? Download Sorl.dmg from the latest release on GitHub, open it, and drag Sorl to Applications.</li>
+<li>Sorl doesn't include yt-dlp or deno. The README's "Without Homebrew" section has the two Terminal commands to install them yourself.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-8-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.8.0">v1.8.0</a> <time datetime="2026-12-03">December 3, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/36">Show yt-dlp and deno fix commands that work without Homebrew</a>
+<ul>
+<li>When yt-dlp is missing or out of date, Settings shows the command that fits how it's installed on your Mac: Homebrew's if you use it, or yt-dlp's own updater if you don't.</li>
+<li>Without Homebrew, Settings shows the Terminal commands to install yt-dlp and deno yourself, and Sorl finds them on its own.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-7-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.7.0">v1.7.0</a> <time datetime="2026-12-01">December 1, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/31">Play SoundCloud links and sets</a>
+<ul>
+<li>Paste a SoundCloud track and Sorl plays its audio, with the title, uploader and cover art — the same as a YouTube link.</li>
+<li>Paste a SoundCloud set and it fills Up next and plays through, one track after another.</li>
+<li>A small cloud marks SoundCloud tracks (and a globe marks other sites) in your lists and the player, so you can tell them from YouTube at a glance.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-6-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.6.0">v1.6.0</a> <time datetime="2026-11-27">November 27, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/29">Update Sorl from inside the app</a>
+<ul>
+<li>Sorl checks for a new version once a day and asks before installing it. Updates come from Sorl's GitHub releases and are signed, so a tampered download is refused.</li>
+<li>Check any time from Settings → Updates (Check now), or from Check for Updates… in the menu bar icon's menu.</li>
+<li>Installed 1.5.1 or earlier? Update once with <code>brew upgrade sorl</code> or a download from this page. From 1.6.0 on, Sorl updates itself.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-5-1">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.5.1">v1.5.1</a> <time datetime="2026-11-27">November 27, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/28">Get other Macs' changes sooner right after turning on iCloud sync</a>
+<ul>
+<li>Changes from your other Macs now arrive right away after you turn on iCloud sync, instead of after the next relaunch or a few minutes' wait.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-5-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.5.0">v1.5.0</a> <time datetime="2026-11-26">November 26, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/26">Sync Saved and keyboard shortcuts with iCloud</a>
+<ul>
+<li>Keep Saved and your keyboard shortcuts the same on every Mac signed in to your iCloud account. Turn it on in Settings → iCloud; it's off until you do.</li>
+<li>Turning it on merges this Mac's Saved with what's already in iCloud, so nothing is lost.</li>
+<li>Everything synced is encrypted and stays in your private iCloud database.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-4-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.4.0">v1.4.0</a> <time datetime="2026-11-26">November 26, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/24">Reset a changed shortcut to its default from Settings</a>
+<ul>
+<li>A changed keyboard shortcut now shows a ↺ button in Settings. Click it to go back to the default.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/25">Drop the Next and Previous shortcuts; the media keys cover them</a>
+<ul>
+<li>Settings now has three shortcuts: Show Sorl (⌃⌥Y), Play or pause (⌃⌥P) and Change speed (⌃⌥S).</li>
+<li>Use the media keys to skip forward and back.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-3-1">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.3.1">v1.3.1</a> <time datetime="2026-11-26">November 26, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/23">Sign and notarize releases with Developer ID</a>
+<ul>
+<li>Sorl is now signed and notarized by Apple, so it opens without a Gatekeeper warning.</li>
+<li>macOS may ask you to approve Open at login again, because the app's signature changed.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-3-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.3.0">v1.3.0</a> <time datetime="2026-11-24">November 24, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/8">Show cached artwork on a page's first frame</a>
+<ul>
+<li>Artwork shows straight away when you open the drawer or Settings, instead of popping in.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/9">Hide the cache band once the track is fully downloaded</a>
+<ul>
+<li>Once a video is fully downloaded, the gray band behind the scrubber goes away. The blue ⤓ shows it's saved.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/10">Slide Settings and the drawer from the bottom</a>
+<ul>
+<li>Settings and the drawer both rise from the bottom and drop back down, so the panel moves one way.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/11">Shrink the panel with the sheet's drop</a>
+<ul>
+<li>Closing Settings or the drawer shrinks the panel along with the sheet, with no empty gap or snap.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/12">Keep the panel solid while a sheet rises</a>
+<ul>
+<li>Opening Settings or the drawer no longer flashes a pale, empty panel first.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/13">Share Up next with the system Now Playing queue</a>
+<ul>
+<li>Now Playing widgets that show what's coming up can now list Sorl's Up next.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/17">Expose repeat, save and chapters to Now Playing</a>
+<ul>
+<li>Control Center and other Now Playing controllers can change repeat, save the current video, and show which chapter you're in.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/18">Pause playback when the default output device changes</a>
+<ul>
+<li>Sorl pauses when your headphones or AirPods disconnect, instead of carrying on through the speakers.</li>
+<li>Plugging headphones in, or picking another output in Sound settings, keeps playing.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/19">Play a link dropped on the menu bar icon</a>
+<ul>
+<li>Drag a link onto the menu bar icon to play it: from a browser's address bar, a link in a page, or a <code>.webloc</code> file.</li>
+<li>Hold Option as you drop to add it to the end of Up next instead.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-2-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.2.0">v1.2.0</a> <time datetime="2026-11-23">November 23, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/7">Run on macOS 15 Sequoia</a>
+<ul>
+<li>Sorl now runs on macOS 15 Sequoia as well as macOS 26. On Sequoia the panel uses the standard popover material instead of Liquid Glass.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-1-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.1.0">v1.1.0</a> <time datetime="2026-11-22">November 22, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/5">Replace the README screenshot with the Sorl panel</a></li>
+<li><a href="https://github.com/karbassi/sorl/pull/6">Show the audio cache in the scrubber</a>
+<ul>
+<li>A faint band behind the scrubber shows how much of the video is saved.</li>
+<li>A gray ↓ means it's still downloading; a blue ⤓ means it's saved and plays offline.</li>
+</ul>
+</li>
+</ul>
+</section>
+<section class="release" id="v1-0-0">
+<h2><a href="https://github.com/karbassi/sorl/releases/tag/v1.0.0">v1.0.0</a> <time datetime="2026-11-22">November 22, 2026</time></h2>
+<ul class="changes">
+<li><a href="https://github.com/karbassi/sorl/pull/1">Rename Undertone to Sorl and migrate Undertone's data</a>
+<ul>
+<li>Undertone is now Sorl. On first launch, Sorl brings over Undertone's settings, keyboard shortcuts and downloaded audio.</li>
+<li>Turn Open at login on again in Settings.</li>
+<li>Links now use <code>sorl://</code>; <code>undertone://</code> links no longer work.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/2">Use the Sorl app icon and menu bar glyphs</a>
+<ul>
+<li>New app icon, and a menu bar icon that shows when Sorl is idle, loading, playing or paused.</li>
+</ul>
+</li>
+<li><a href="https://github.com/karbassi/sorl/pull/3">Rename the README and LICENSE to Sorl, with credit to Undertone</a></li>
+<li><a href="https://github.com/karbassi/sorl/pull/4">Point CI, the release workflow and the docs at Sorl</a></li>
+</ul>
+</section>
 <!-- changelog:end -->
   </main>
 
