@@ -23,6 +23,9 @@ jobs:
         with:
           fetch-depth: 0   # restore-mtime needs each file's last commit, not just the tip's
 
+      - name: Changelog page tests
+        run: python3 -I .github/scripts/test_changelog_page.py
+
       - uses: jdx/mise-action@v2
 
       # Checkout stamps every file with the current time, so a restored .build would recompile everything (54 files,

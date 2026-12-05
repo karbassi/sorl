@@ -72,3 +72,14 @@ jobs:
     with:
       tag: ${{ needs.tag.outputs.tag }}
     secrets: inherit
+
+  # Renders CHANGELOG.md into sorl.karbassi.com/changelog/ on gh-pages. Only after a release succeeded, and in a job of
+  # its own, so it can never block a release. If it fails, the release has already shipped, but this run shows red.
+  # No secrets: it only needs GITHUB_TOKEN.
+  changelog-page:
+    needs: [tag, release]
+    if: needs.release.result == 'success'
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/changelog-page.yml
