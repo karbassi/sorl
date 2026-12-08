@@ -23,3 +23,5 @@ Vendor/*/.build/
 .mise.local.toml
 mise.local.toml
 .mise.*.local.toml
+.config/mise/config.local.toml
+.config/mise/config.*.local.toml

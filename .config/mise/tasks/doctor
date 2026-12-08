@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Read-only check of yt-dlp, deno and the build (changes nothing)"
+set -euo pipefail
+exec ./scripts/doctor.sh "$@"

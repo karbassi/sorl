@@ -91,7 +91,7 @@ mise trust
 mise run install  # builds a release .app and copies it to /Applications, then launches it
 ```
 
-Other tasks (`mise tasks` lists them):
+Other tasks (`mise tasks` lists them; each one is a script in `.config/mise/tasks/`):
 
 | Command | What it does |
 |---|---|
@@ -121,7 +121,7 @@ By default `mise run build` signs the app ad hoc. An ad-hoc build works, but it 
 
 Set both `SORL_SIGN_IDENTITY` and `SORL_PROFILE`, or neither. Setting only one is an error. With both set, `SORL_TEAM_ID` and `SORL_CK_ENV` are required.
 
-The easiest place for them is a `.mise.local.toml` in the repo root. It's gitignored, so it stays on your Mac. Keep the profile outside the repo.
+The easiest place for them is `.config/mise/config.local.toml`. It's gitignored, so it stays on your Mac. Keep the profile outside the repo.
 
 ```toml
 [env]

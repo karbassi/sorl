@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Quit and remove /Applications/Sorl.app (settings stay in ~/Library/Preferences)"
+set -euo pipefail
+pkill -x Sorl || true
+rm -rf /Applications/Sorl.app
+echo "✓ removed /Applications/Sorl.app"
