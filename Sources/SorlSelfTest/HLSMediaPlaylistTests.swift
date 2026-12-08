@@ -193,6 +193,12 @@ import Testing
         }
     }
 
+    @Test func throwsForAMapAfterSegments() {
+        #expect(throws: HLSMediaPlaylist.Unsupported.discontinuity) {
+            try parse("#EXTM3U\n#EXTINF:10,\n0.m4s\n#EXT-X-MAP:URI=\"a.mp4\"\n#EXTINF:10,\n1.m4s\n#EXT-X-ENDLIST\n")
+        }
+    }
+
     @Test func handlesCRLFAndStrayWhitespace() throws {
         let text = "  #EXTM3U \r\n#EXT-X-MAP:URI=\"init.mp4\"\r\n\r\n#EXTINF:10,\r\n  0.m4s  \r\n#EXTINF:10,\r\n1.m4s\r\n#EXT-X-ENDLIST\r\n"
         let playlist = try parse(text)

@@ -61,7 +61,8 @@ public struct HLSMediaPlaylist: Equatable, Sendable {
                 case "#EXT-X-DISCONTINUITY":
                     throw Unsupported.discontinuity
                 case "#EXT-X-MAP":
-                    if sawMap { throw Unsupported.discontinuity }
+                    // A second map, or one after segments, means segments that don't share one init section.
+                    if sawMap || !segments.isEmpty { throw Unsupported.discontinuity }
                     sawMap = true
                     let attrs = attributes(value)
                     guard let uri = attrs["URI"], let url = resolve(uri, baseURL) else { throw Unsupported.notAPlaylist }
