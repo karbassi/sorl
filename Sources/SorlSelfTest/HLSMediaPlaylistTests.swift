@@ -144,6 +144,11 @@ import Testing
         #expect(playlist.segments.count == 1)
     }
 
+    @Test func skipsALeadingByteOrderMark() throws {
+        let playlist = try parse("\u{FEFF}#EXTM3U\n#EXTINF:10,\nseg0.m4s\n#EXT-X-ENDLIST\n")
+        #expect(playlist.segments == [Part(url: url("https://media.example.com/playlist/track-123/seg0.m4s"), range: nil)])
+    }
+
     @Test func throwsForSomethingElse() {
         #expect(throws: HLSMediaPlaylist.Unsupported.notAPlaylist) { try parse("<html>Not found</html>") }
         #expect(throws: HLSMediaPlaylist.Unsupported.notAPlaylist) { try parse("") }

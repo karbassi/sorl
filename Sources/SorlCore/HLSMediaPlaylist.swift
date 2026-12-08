@@ -35,6 +35,8 @@ public struct HLSMediaPlaylist: Equatable, Sendable {
     /// URIs are kept exactly as written. Tags this doesn't need are skipped.
     public static func parse(_ text: String, baseURL: URL) throws -> HLSMediaPlaylist {
         // `\r\n` is one Character, so CRLF playlists split cleanly too.
+        // A byte-order mark isn't whitespace, so it would hide `#EXTM3U` on the first line.
+        let text = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
         let lines = text.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

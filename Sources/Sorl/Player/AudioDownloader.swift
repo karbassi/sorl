@@ -28,6 +28,8 @@ nonisolated enum AudioDownloader {
         /// The stream URL served a playlist where a file was expected.
         case playlistNotFile
         case playlistTooLarge(Int)
+        /// A yt-dlp protocol that isn't a plain file or HLS (DASH, RTMP, …).
+        case unsupportedProtocol(String)
     }
 
     private static let log = Logger(subsystem: "com.karbassi.sorl", category: "audio-cache")
@@ -47,6 +49,11 @@ nonisolated enum AudioDownloader {
 
     private static func downloadFile(_ track: Track, key: String, into cache: AudioCache,
                                      progress: @escaping @Sendable (_ written: Int64, _ total: Int64) -> Void) async throws {
+        // Only a plain file can be read in ranges; a DASH manifest or an RTMP URL would be saved as if it were audio.
+        // No protocol is a track resolved before it was recorded.
+        if let proto = track.streamProtocol?.lowercased(), proto != "http", proto != "https" {
+            throw Failure.unsupportedProtocol(proto)
+        }
         let part = try cache.preparePartFile(forKey: key)
         let session = RangeFetch.makeSession(timeout: 30)
         defer { session.invalidateAndCancel() }
@@ -88,10 +95,11 @@ nonisolated enum AudioDownloader {
         let session = RangeFetch.makeSession(timeout: 30)
         defer { session.invalidateAndCancel() }
         do {
-            let body = try await fetchWhole(.init(url: track.streamURL, range: nil), headers: track.httpHeaders, session: session)
+            let (body, servedFrom) = try await fetchWhole(.init(url: track.streamURL, range: nil), headers: track.httpHeaders, session: session)
             guard body.count <= maxPlaylistSize else { throw Failure.playlistTooLarge(body.count) }
             guard let text = String(data: body, encoding: .utf8) else { throw HLSMediaPlaylist.Unsupported.notAPlaylist }
-            let playlist = try HLSMediaPlaylist.parse(text, baseURL: track.streamURL)
+            // Relative URIs resolve against where the playlist came from after any redirect, as a player would.
+            let playlist = try HLSMediaPlaylist.parse(text, baseURL: servedFrom)
 
             let joinable = playlist.initSection != nil || ["mp3", "aac"].contains(track.streamExtension?.lowercased() ?? "")
             guard joinable else { throw Failure.unsupportedSegments }
@@ -101,7 +109,7 @@ nonisolated enum AudioDownloader {
             var total: Int64 = 0
             func append(_ piece: HLSMediaPlaylist.Part) async throws {
                 try Task.checkCancellation()
-                let data = try await fetchWhole(piece, headers: track.httpHeaders, session: session)
+                let (data, _) = try await fetchWhole(piece, headers: track.httpHeaders, session: session)
                 guard !data.isEmpty else { throw Failure.shortRead(at: total) }
                 total += Int64(data.count)
                 guard total <= cache.maxFileSize else { throw Failure.tooLarge(total) }
@@ -124,8 +132,9 @@ nonisolated enum AudioDownloader {
         }
     }
 
-    /// One HLS resource in full, retried on a network error or 5xx. A refused URL or a cancellation isn't retried.
-    private static func fetchWhole(_ part: HLSMediaPlaylist.Part, headers: [String: String], session: URLSession) async throws -> Data {
+    /// One HLS resource in full and the URL it was finally served from, retried on any failure but a refused URL
+    /// (401/403/404/410) or a cancellation: network errors, 5xx, and other statuses such as 429.
+    private static func fetchWhole(_ part: HLSMediaPlaylist.Part, headers: [String: String], session: URLSession) async throws -> (data: Data, url: URL) {
         var attempt = 1
         while true {
             do {
@@ -139,9 +148,9 @@ nonisolated enum AudioDownloader {
     }
 
     /// `RangeFetch.fetch` for a byte range (it expects 206); otherwise a plain GET that must answer 200.
-    private static func fetchOnce(_ part: HLSMediaPlaylist.Part, headers: [String: String], session: URLSession) async throws -> Data {
+    private static func fetchOnce(_ part: HLSMediaPlaylist.Part, headers: [String: String], session: URLSession) async throws -> (data: Data, url: URL) {
         if let range = part.range {
-            return try await RangeFetch.fetch(part.url, headers: headers, from: range.lowerBound, through: range.upperBound, session: session).data
+            return (try await RangeFetch.fetch(part.url, headers: headers, from: range.lowerBound, through: range.upperBound, session: session).data, part.url)
         }
         var request = URLRequest(url: part.url)
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -149,7 +158,7 @@ nonisolated enum AudioDownloader {
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         switch http.statusCode {
         case 200:
-            return data
+            return (data, http.url ?? part.url)
         case let status where StreamRefused.isRefusal(status):
             throw StreamRefused(statusCode: status)
         default:
