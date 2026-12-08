@@ -2,7 +2,6 @@
 #MISE description="Regenerate Resources/AppIcon.icns from docs/brand/sorl-icon-1024.png"
 # Packs the brand icon (docs/brand/sorl-icon-1024.png) into an .icns, Resources/AppIcon.icns unless a path is given.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
 
 SOURCE="docs/brand/sorl-icon-1024.png"
 OUTPUT="${1:-Resources/AppIcon.icns}"

@@ -8,7 +8,6 @@
 # Releases run this file directly, which skips the build dependency and keeps their signing identity.
 # Needs uv (brew install uv). Env: OUT (default build/Sorl.dmg), SORL_SIGN_IDENTITY, SORL_KEYCHAIN.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
 
 # Pinned, dependencies too: this runs in the release job, next to the unlocked signing keychain. Bump on purpose.
 DMGBUILD=(--from "dmgbuild==1.6.7" --with "ds_store==1.3.4" --with "mac_alias==2.2.4")

@@ -3,7 +3,6 @@
 # Builds Sorl with SwiftPM and assembles a signed .app bundle in build/ (ad-hoc, or dev/Developer ID signed when SORL_SIGN_IDENTITY and SORL_PROFILE are set).
 # No Xcode required: works with the Command Line Tools alone.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
 
 APP="Sorl"
 BUNDLE_ID="com.karbassi.sorl"

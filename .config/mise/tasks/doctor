@@ -2,7 +2,6 @@
 #MISE description="Read-only check of yt-dlp, deno and the build (changes nothing)"
 # Read-only environment check for Sorl. Never installs or changes anything.
 set -uo pipefail
-cd "$(dirname "$0")/../../.."
 MIN_YTDLP="2026.08.19"
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
