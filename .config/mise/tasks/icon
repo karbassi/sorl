@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #MISE description="Regenerate Resources/AppIcon.icns from docs/brand/sorl-icon-1024.png"
-# Packs the brand icon (docs/brand/sorl-icon-1024.png) into an .icns, Resources/AppIcon.icns unless a path is given.
+# Packs the brand icon (docs/brand/sorl-icon-1024.png) into Resources/AppIcon.icns.
 set -euo pipefail
 
 SOURCE="docs/brand/sorl-icon-1024.png"
-OUTPUT="${1:-Resources/AppIcon.icns}"
+OUTPUT="Resources/AppIcon.icns"
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
 
