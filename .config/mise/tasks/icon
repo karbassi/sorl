@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Regenerate Resources/AppIcon.icns from docs/brand/sorl-icon-1024.png"
+set -euo pipefail
+exec ./scripts/make-icon.sh Resources/AppIcon.icns "$@"

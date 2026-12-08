@@ -25,3 +25,6 @@ mise.local.toml
 .mise.*.local.toml
 .config/mise/config.local.toml
 .config/mise/config.*.local.toml
+
+# A global `Icon` ignore (macOS folder icons) matches this on case-insensitive filesystems.
+!.config/mise/tasks/icon
