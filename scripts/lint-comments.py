@@ -137,7 +137,7 @@ def python_comments(src):
                 start = offsets[tok.start[0] - 1] + tok.start[1]
                 spans.append((start, start + len(tok.string)))
     except (tokenize.TokenError, SyntaxError) as error:
-        raise SystemExit(f"cannot tokenize a Python file: {error}")
+        raise ValueError(f"cannot tokenize: {error}") from error
     return spans
 
 
@@ -179,7 +179,10 @@ def hash_comments(src):
 def comments(name):
     src = (ROOT / name).read_text()
     lexer = {"swift": swift_comments, "python": python_comments, "hash": hash_comments}[language(name)]
-    spans = lexer(src)
+    try:
+        spans = lexer(src)
+    except ValueError as error:
+        sys.exit(f"{name}: {error}")
     found = []
     for start, end in spans:
         text = src[start:end]
