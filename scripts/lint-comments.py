@@ -90,7 +90,12 @@ def swift_comments(src):
                 i = j
             else:
                 m = re.compile(r'(#*)("""|")').match(src, i)
-                if m and (m.group(1) or src[i] == '"'):
+                regex = re.compile(r"(#+)/").match(src, i)
+                if regex:
+                    close = "/" + regex.group(1)
+                    j = src.find(close, regex.end())
+                    i = n if j < 0 else j + len(close)
+                elif m and (m.group(1) or src[i] == '"'):
                     stack.append(("string", (len(m.group(1)), m.group(2))))
                     i = m.end()
                 elif src[i] == "(" and arg is not None and len(stack) > 1:
@@ -131,33 +136,42 @@ def python_comments(src):
             if tok.type == tokenize.COMMENT:
                 start = offsets[tok.start[0] - 1] + tok.start[1]
                 spans.append((start, start + len(tok.string)))
-    except (tokenize.TokenError, SyntaxError):
-        pass
+    except (tokenize.TokenError, SyntaxError) as error:
+        raise SystemExit(f"cannot tokenize a Python file: {error}")
     return spans
 
 
 def hash_comments(src):
     """Shell, YAML and TOML: a # at the start of a line or after whitespace, outside quotes.
 
-    A quote opens only where a word starts (so the apostrophe in `don't` is text), and inside double quotes a
-    backslash escapes the next character.
+    A quote opens only where a word starts (so the apostrophe in `don't` is text), a backslash escapes the next
+    character outside single quotes, and the body of a heredoc is text, not code.
     """
-    spans, offset = [], 0
+    spans, offset, heredoc = [], 0, None
     for line in src.splitlines(keepends=True):
-        quote, escaped = None, False
+        if heredoc:
+            if line.strip() == heredoc:
+                heredoc = None
+            offset += len(line)
+            continue
+        quote, escaped, code = None, False, line
         for k, ch in enumerate(line):
-            if quote:
-                if escaped:
-                    escaped = False
-                elif ch == "\\" and quote == '"':
-                    escaped = True
-                elif ch == quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\" and quote != "'":
+                escaped = True
+            elif quote:
+                if ch == quote:
                     quote = None
             elif ch in "\"'" and (k == 0 or not line[k - 1].isalnum()):
                 quote = ch
             elif ch == "#" and (k == 0 or line[k - 1] in " \t"):
                 spans.append((offset + k, offset + len(line.rstrip("\n"))))
+                code = line[:k]
                 break
+        opener = re.search(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_]\w*)\1", code)
+        if opener:
+            heredoc = opener.group(2)
         offset += len(line)
     return spans
 
@@ -212,6 +226,8 @@ def strip(targets):
         name, _, line = t.rpartition(":")
         by_file.setdefault(name, set()).add(int(line))
     for name, lines in by_file.items():
+        if not (ROOT / name).is_file() or not language(name):
+            sys.exit(f"{name}: not a file this lint checks")
         src, _, found = comments(name)
         chosen = [b for b in blocks(found) if b["line"] in lines]
         missing = lines - {b["line"] for b in chosen}
