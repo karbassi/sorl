@@ -97,7 +97,8 @@ import Testing
         let file = try add(key, size: 10, to: cache, at: now)
         #expect(file.lastPathComponent.utf8.count < 255)
         #expect(file.lastPathComponent.hasPrefix("sha256-"))
-        #expect(AudioCache.baseName(forKey: key) == AudioCache.baseName(forKey: key))
+        // The SHA-256 of the key itself, so the name is the same on every launch (unlike `hashValue`).
+        #expect(AudioCache.baseName(forKey: key) == "sha256-834b069f5dd8c430a5326159a2069e03d5be72dafcbd7008662a3b12a4641d8f")
         #expect(cache.entry(forKey: key) != nil)
         #expect(cache.usage().map(\.key) == [key])   // the sidecar keeps the key a hash can't give back
         try add("other", size: 10, to: cache, at: now.addingTimeInterval(1))
