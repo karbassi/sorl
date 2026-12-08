@@ -1,12 +1,10 @@
 import Foundation
 
-/// yt-dlp versions are dates: `2026.08.19`, nightlies `2026.08.19.123456`.
 public struct YTDLPVersion: Comparable, Sendable, CustomStringConvertible {
     public let year: Int
     public let month: Int
     public let day: Int
 
-    /// Oldest release known to work with YouTube as of this app's last update.
     public static let minimumRecommended = YTDLPVersion(2026, 8, 19)
 
     public init(_ year: Int, _ month: Int, _ day: Int) {

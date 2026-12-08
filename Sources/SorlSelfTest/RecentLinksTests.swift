@@ -39,7 +39,7 @@ import Testing
         #expect(store.items[0].finished)
         store.record(url: url, title: "A")
         #expect(store.items[0].finished == false)
-        #expect(store.items[0].duration == 3600)   // metadata survives a bare re-record
+        #expect(store.items[0].duration == 3600)
     }
 
     @Test func oldEntriesDecodeAndInferTheirKind() throws {
@@ -66,8 +66,8 @@ import Testing
     @Test func dateGroups() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
-        cal.firstWeekday = 2   // Monday
-        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 12))!   // a Thursday
+        cal.firstWeekday = 2
+        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 12))!
         func day(_ d: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 11, day: d, hour: 9))! }
         #expect(RecentGroup.group(for: day(19), now: now, calendar: cal) == .today)
         #expect(RecentGroup.group(for: day(18), now: now, calendar: cal) == .yesterday)

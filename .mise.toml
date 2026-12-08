@@ -36,12 +36,13 @@ description = "Build, then pack build/Sorl.app into build/Sorl.dmg the way relea
 depends = ["build"]
 run = "env -u SORL_SIGN_IDENTITY ./scripts/make-dmg.sh"
 
-# The self-test links Swift Testing from whichever developer dir is selected: full Xcode keeps it under the
-# platform's Developer folder, so point dyld there (the Command Line Tools case is handled by rpaths in Package.swift).
-# Extra arguments go to the test runner: `mise run test -- --filter LinkParser`.
 [tasks.test]
 description = "Run the SorlCore unit tests (Swift Testing via a self-test executable)"
 run = 'swift build --product SorlSelfTest && XP="$(xcode-select -p)" && DYLD_FRAMEWORK_PATH="$XP/Platforms/MacOSX.platform/Developer/Library/Frameworks" DYLD_LIBRARY_PATH="$XP/Platforms/MacOSX.platform/Developer/usr/lib" "$(swift build --product SorlSelfTest --show-bin-path)/SorlSelfTest"'
+
+[tasks.lint]
+description = "Comment ratchet: fail if any file gained comments (`-- --update` lowers the baseline, `-- --list` prints them)"
+run = "python3 -I scripts/lint-comments.py"
 
 [tasks.clean]
 description = "Remove build artifacts"

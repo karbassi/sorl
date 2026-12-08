@@ -7,7 +7,6 @@ import Testing
     }
 
     @Test func keepsPlayingWhenTheOldDeviceIsStillThere() {
-        // Headphones plugged in, or another output picked in Sound settings.
         #expect(!OutputRoute.shouldPause(isPlaying: true, previous: 72, current: 80, previousStillPresent: true))
     }
 
@@ -18,8 +17,8 @@ import Testing
     }
 
     @Test func dataSourceCodesMatchCoreAudio() {
-        #expect(OutputRoute.headphones == 0x6864_706E)        // 'hdpn'
-        #expect(OutputRoute.internalSpeakers == 0x6973_706B)  // 'ispk'
+        #expect(OutputRoute.headphones == 0x6864_706E)
+        #expect(OutputRoute.internalSpeakers == 0x6973_706B)
     }
 
     @Test func pausesWhenWiredHeadphonesAreUnplugged() {
@@ -27,11 +26,8 @@ import Testing
     }
 
     @Test func keepsPlayingOnOtherDataSourceChanges() {
-        // Headphones plugged in.
         #expect(!OutputRoute.shouldPause(isPlaying: true, fromDataSource: OutputRoute.internalSpeakers, toDataSource: OutputRoute.headphones))
-        // Not playing.
         #expect(!OutputRoute.shouldPause(isPlaying: false, fromDataSource: OutputRoute.headphones, toDataSource: OutputRoute.internalSpeakers))
-        // Some other source.
         #expect(!OutputRoute.shouldPause(isPlaying: true, fromDataSource: OutputRoute.headphones, toDataSource: OutputRoute.fourCC("line")))
     }
 }

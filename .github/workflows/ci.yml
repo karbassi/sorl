@@ -21,22 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # restore-mtime needs each file's last commit, not just the tip's
+          fetch-depth: 0
 
       - name: Changelog page tests
         run: python3 -I .github/scripts/test_changelog_page.py
 
+      - name: Comment ratchet
+        run: python3 -I scripts/lint-comments.py
+
       - uses: jdx/mise-action@v2
 
-      # Checkout stamps every file with the current time, so a restored .build would recompile everything (54 files,
-      # measured on this runner). Commit times are the same on every checkout, so unchanged files match the cache.
       - name: Restore source mtimes
         run: python3 -I scripts/restore-mtime.py
 
-      # Build products only fit the compiler that made them, so the toolchain is part of the key. The source hash
-      # gives every change its own entry; restore-keys falls back to the newest one, and SwiftPM rebuilds only what
-      # differs. This workflow and the mtime script are hashed too: a change to how the cache is built must not
-      # exact-hit (and so never replace) an entry built the old way.
       - name: Cache key
         id: key
         run: |
@@ -55,7 +52,6 @@ jobs:
         run: |
           set -o pipefail
           swift build --product Sorl 2>&1 | tee build.log
-          # Vendored code is not ours to fix; any other warning fails the build.
           if grep -E "warning: " build.log | grep -v Vendor; then
             echo "::error::Build has warnings outside Vendor"
             exit 1
@@ -64,8 +60,6 @@ jobs:
       - name: Test
         run: mise run test
 
-      # The oldest supported macOS gets this exact app in the next job. ditto keeps the executable bit and the
-      # signature, which upload-artifact's own zip would not.
       - name: Bundle for the Sequoia launch check
         run: |
           ./scripts/bundle.sh
@@ -77,8 +71,6 @@ jobs:
           path: Sorl.zip
           retention-days: 7
 
-      # Only pushes to main save. PR runs can read main's caches but not each other's, so a cache saved
-      # from a PR would only take up space (about 90 MB each, against the repo's 10 GB limit).
       - name: Save build cache
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -86,8 +78,6 @@ jobs:
           path: .build
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # The compiler catches 26-only APIs, but not a crash at launch or a panel that fails to build on the oldest
-  # supported macOS. This launches the app built above on macOS 15 and drives it through its URL scheme.
   launch-on-sequoia:
     needs: build-and-test
     runs-on: macos-15

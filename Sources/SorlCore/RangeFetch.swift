@@ -1,11 +1,6 @@
 import Foundation
 
 public enum RangeFetch {
-    /// One bounded `bytes=start-end` fetch of a stream, plus the stream's total size from `Content-Range`.
-    ///
-    /// YouTube throttles open-ended ranges but serves bounded ones at full speed, so every stream read goes through here.
-    /// - Throws: `StreamRefused` when the URL itself is dead (re-resolving is the only fix); `URLError` otherwise,
-    ///   including for an HTTP 200, since a server that ignores the range would send the whole file on every call.
     public static func fetch(_ url: URL, headers: [String: String], from start: Int64, through end: Int64, session: URLSession) async throws -> (data: Data, total: Int64?) {
         var request = URLRequest(url: url)
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -24,7 +19,6 @@ public enum RangeFetch {
         }
     }
 
-    /// An uncached session for stream bytes: they are large, signed per URL, and kept (if at all) by `AudioCache`.
     public static func makeSession(timeout: TimeInterval? = nil) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.requestCachePolicy = .reloadIgnoringLocalCacheData

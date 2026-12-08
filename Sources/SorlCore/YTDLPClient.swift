@@ -1,22 +1,15 @@
 import Foundation
 
-/// Thin wrapper over the yt-dlp CLI: resolve a link to a playable stream, list a playlist, read the version.
 public struct YTDLPClient: Sendable {
     public var executable: URL
-    /// Path to `deno`, passed explicitly so yt-dlp does not depend on PATH for its JavaScript challenges.
     public var jsRuntime: URL?
     public var environment: [String: String]
     public var runner: any ProcessRunning
     public var timeout: Duration
 
-    /// Audio-only AAC/MP3 first (AVPlayer can't play Opus/WebM), then a progressive MP4, then anything.
     public static let formatSelector = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio[ext=mp3]/bestaudio[acodec^=mp3]/bestaudio[acodec^=aac]/best[ext=mp4]/best"
-    /// The fastest client measured (≈5 s vs ≈8.5 s for the default set). Falls back to the default set on failure.
     public static let fastClient = "visionos"
-    /// The fast client normally answers in 5–10 s; past this it is stuck, so the default set gets the rest of the time.
     public static let fastClientTimeout: Duration = .seconds(20)
-    /// Every extractor except the catch-all generic one, so a page no real extractor supports (a news article, a blog)
-    /// fails in about 2 s with "No suitable extractor found" instead of being downloaded and searched for media.
     public static let supportedExtractors = "default,-generic"
 
     public init(executable: URL, jsRuntime: URL? = nil, environment: [String: String],
@@ -48,7 +41,6 @@ public struct YTDLPClient: Sendable {
         return version
     }
 
-    /// Resolves a single video (or the video part of a mix) to a stream.
     public func resolve(_ link: MediaLink) async throws -> Track {
         let target = link.resolvedURL.absoluteString
         let common = baseArguments + ["--no-playlist", "-f", Self.formatSelector, "-j"]
@@ -57,7 +49,6 @@ public struct YTDLPClient: Sendable {
                 return try await resolveOnce(common + ["--extractor-args", "youtube:player_client=\(Self.fastClient)", target],
                                              timeout: min(timeout, Self.fastClientTimeout), host: link.displayHost)
             } catch let failure as YTDLPFailure where failure.shouldRetryWithDefaultClients || failure == .timedOut {
-                // Fall through to yt-dlp's own client rotation. A hung fast client gets the same second chance.
             }
         }
         let restrict = link.isYouTube ? [] : ["--use-extractors", Self.supportedExtractors]
@@ -72,7 +63,6 @@ public struct YTDLPClient: Sendable {
         return try Track.decode(fromYTDLPJSON: result.stdout)
     }
 
-    /// Lists a playlist without resolving streams (fast: ~4 s for 80 entries).
     public func playlistEntries(_ link: MediaLink, limit: Int = 500) async throws -> [PlaylistEntry] {
         let arguments = baseArguments + ["--flat-playlist", "--playlist-end", String(limit), "-j", link.resolvedURL.absoluteString]
         let result = try await runner.run(executable: executable, arguments: arguments, environment: environment, timeout: timeout)

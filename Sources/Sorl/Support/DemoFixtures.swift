@@ -1,14 +1,11 @@
 import Foundation
 import SorlCore
 
-/// The design screens' data (`docs/design/panel-v2`), so each state can be reproduced and screenshotted next to its
-/// PNG. Driven by `sorl://demo?screen=G2&hover=…`, which works only with the hidden `demoHarness` default on.
 enum DemoFixtures {
     static let idPrefix = "demo-"
 
     enum Screen: String, CaseIterable {
         case f1, f1b, f2, f5, f6, f7, g1, g2, g3, g4, g5, g6, g7, g8, g9, s1
-        /// F7 variants: the banner on the drawer (playback failed) and on F5.
         case f7drawer = "f7-drawer", f7f5 = "f7-f5", s1problem = "s1-problem"
     }
 
@@ -18,7 +15,6 @@ enum DemoFixtures {
                          duration: duration.map(seconds), source: source)
     }
 
-    /// An 11-character id (what LinkParser accepts), stable per title: "demo-" plus a 6-character hash.
     static func demoID(_ title: String) -> String {
         var hash: UInt64 = 5381
         for byte in title.utf8 { hash = (hash &* 33) &+ UInt64(byte) }
@@ -43,7 +39,6 @@ enum DemoFixtures {
 
     static let played = [item("Warm-up at the pier", "1:02:10"), item("Sunset on the water", "1:20:45")]
 
-    /// SOUND ISLAND sets, as G9 lists it (21 left).
     static let queue: [QueueItem] = [
         ("Tidal drift, live", "1:58:02"), ("Sunday sessions vol. 4", "2:04:40"),
         ("Deep house at the lighthouse", "1:12:18"), ("Melodic set, sunrise edition", "2:31:09"),
@@ -89,7 +84,6 @@ enum DemoFixtures {
         return (url, title, kind, count == nil ? seconds(trailing) : nil, count)
     }
 
-    /// G7, top to bottom. "no vocals deep house mix" is what's playing in G7, so its row is current.
     static var saved: SavedLinksStore {
         let rows = [
             link("Late night deep house", kind: .mix, "50 videos"), link("no vocals deep house mix", kind: .video, "2:31:24"),
@@ -103,22 +97,18 @@ enum DemoFixtures {
         var store = SavedLinksStore()
         let now = Date()
         for (i, row) in rows.enumerated().reversed() {
-            // The SOUND ISLAND row is the playlist Up next came from, so its header says "Saved".
             store.save(url: row.title == "SOUND ISLAND sets" ? soundIsland : row.title == "Focus, no vocals" ? focusPlaylist : row.url, title: row.title, kind: row.kind, duration: row.duration, count: row.count,
                        date: now.addingTimeInterval(Double(-i)))
         }
         return store
     }
 
-    /// G8: Today, Yesterday, Earlier this week, Last week, with the thumbnail bars.
-    /// F6: "Piano for deep work" on the clipboard.
     static var pastePrompt: PastePrompt {
         let row = link("Piano for deep work", kind: .video, "58:12")
         return PastePrompt(text: row.url.absoluteString, kind: .video, videoID: demoID("Piano for deep work"),
                            title: row.title, duration: row.duration)
     }
 
-    /// F5 shows "no vocals deep house mix" and "Late night deep house" on top (`pickUp`).
     static func recent(now: Date = Date(), pickUp: Bool = false) -> (store: RecentLinksStore, positions: [String: SavedPosition]) {
         let cal = Calendar.current
         func daysAgo(_ d: Int) -> Date { cal.date(byAdding: .day, value: -d, to: now)! }
@@ -155,7 +145,6 @@ enum DemoFixtures {
         return (store, positions)
     }
 
-    /// The `sorl://demo` URL's screens and what each loads.
     struct State {
         var screen: Screen
         var track: Track?
@@ -175,7 +164,6 @@ enum DemoFixtures {
         case .g1, .g2, .g8, .g9:
             return State(screen: screen, track: noChapters, upNext: upNext())
         case .g7:
-            // G7 marks "no vocals deep house mix" as playing while its mini player shows Night Ferry (AUDIT E3).
             return State(screen: screen, track: noChapters, upNext: upNext(current: item("no vocals deep house mix", "2:31:24")))
         case .f7drawer:
             return State(screen: screen, track: noChapters, upNext: upNext(), playbackFailed: true)

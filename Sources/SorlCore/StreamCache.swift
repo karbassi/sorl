@@ -1,12 +1,8 @@
 import Foundation
 
-/// Resolved streams keyed by video id (or URL for other sites), kept until YouTube's `expire=` deadline.
-/// A cache hit skips yt-dlp entirely, which is the difference between ~5 s and instant when replaying.
 public struct StreamCache: Equatable, Sendable {
     public static let limit = 60
-    /// Streams without an explicit expiry (non-YouTube sites) are trusted for this long.
     public static let defaultLifetime: TimeInterval = 60 * 60
-    /// Entries this close to expiry count as expired, so playback never starts on a URL about to die.
     public static let safetyMargin: TimeInterval = 10 * 60
 
     public struct Entry: Codable, Equatable, Sendable {

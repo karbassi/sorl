@@ -1,9 +1,5 @@
 name: Release
 
-# Runs three ways:
-# - a vX.Y.Z tag pushed by hand;
-# - called by auto-release.yml after it tags a merge (a tag pushed with GITHUB_TOKEN starts no workflow, so it calls this one instead);
-# - by hand from the Actions tab, to build or rebuild an existing tag.
 on:
   push:
     tags:
@@ -17,8 +13,6 @@ on:
     secrets:
       HOMEBREW_TAP_TOKEN:
         required: false
-      # The signing secrets come from the `release` environment on the build job, which takes precedence
-      # over anything a caller passes. They are listed here only so actionlint knows the names.
       DEVELOPER_ID_P12_BASE64:
         required: false
       DEVELOPER_ID_P12_PASSWORD:
@@ -45,22 +39,19 @@ on:
 jobs:
   build:
     runs-on: macos-26
-    # Signing and notary secrets live only in this environment (deployments limited to main and v* tags).
     environment: release
     permissions:
       contents: write
     env:
       HAS_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
-      # In a called workflow github.ref_name is the caller's ref (main), so every step reads the tag from here.
       TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
       - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
-          fetch-depth: 0 # bundle.sh numbers the build from the commit count
+          fetch-depth: 0
 
-      # Secrets stay in this step's env and are decoded into $RUNNER_TEMP only; never echo them.
       - name: Set up signing
         env:
           P12_B64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
@@ -81,12 +72,10 @@ jobs:
           # shellcheck disable=SC2046 # word-split the existing keychain list on purpose
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
           security import "$RUNNER_TEMP/sorl.p12" -k "$KC" -P "$P12_PW" -T /usr/bin/codesign
-          # Public Apple intermediate, so the Developer ID chain builds.
           curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/DeveloperIDG2CA.cer"
           security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$KC"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" >/dev/null
 
-          # Keep only the SHA-1; the full find-identity output is never printed.
           sha1=$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ { print $2; exit }')
           if ! [[ "$sha1" =~ ^[0-9A-F]{40}$ ]]; then
             echo "::error::No valid Developer ID Application identity in the signing keychain"
@@ -103,27 +92,23 @@ jobs:
 
       - name: Build and sign
         run: |
-          # bundle.sh substitutes the version into Info.plist with sed; allow only vX.Y.Z[-suffix].
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Tag '$TAG' is not vX.Y.Z or vX.Y.Z-suffix"
             exit 1
           fi
           swift --version
-          # CFBundleShortVersionString must be X.Y.Z, so a prerelease's suffix stays on the tag only.
           ARCHS="arm64 x86_64" VERSION="${version%%-*}" ./scripts/bundle.sh
           lipo -archs build/Sorl.app/Contents/MacOS/Sorl
 
       - name: Create zip
         run: ditto -c -k --sequesterRsrc --keepParent build/Sorl.app Sorl.zip
 
-      # Before "Create release", so a failed notarization never publishes a release.
       - name: Notarize
         env:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
-          # `|| true`: the step runs under bash -e, and a non-zero exit would skip the log fetch below.
           OUT=$(xcrun notarytool submit Sorl.zip \
             --key "$RUNNER_TEMP/notary.p8" \
             --key-id "$NOTARY_KEY_ID" \
@@ -147,23 +132,17 @@ jobs:
           xcrun stapler staple build/Sorl.app
           xcrun stapler validate build/Sorl.app
 
-          # Re-zip so the release carries the stapled app; same ditto line as "Create zip".
           rm -f Sorl.zip
           ditto -c -k --sequesterRsrc --keepParent build/Sorl.app Sorl.zip
           zipinfo -1 Sorl.zip | grep -E '\.(p12|p8)$' && exit 1 || true
 
-          # Informational only: runners may have Gatekeeper off.
           spctl -a -t exec -vv build/Sorl.app || true
 
-      # make-dmg.sh runs dmgbuild with uvx.
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
         with:
           enable-cache: false
 
-      # Built from the stapled app, then signed, notarized and stapled itself, so a downloaded image opens with no
-      # warning. A failure here never blocks the release: the zip and appcast still ship, and the next step warns.
-      # A tag from before the disk image (rebuilt from the Actions tab) has no make-dmg.sh and releases without one.
       - name: Create disk image
         id: dmg
         continue-on-error: true
@@ -180,7 +159,6 @@ jobs:
           xcrun stapler staple Sorl.dmg
           xcrun stapler validate Sorl.dmg
 
-          # Same guard as the zip's (no signing material may ship), and the app inside must still be whole and stapled.
           mnt="$RUNNER_TEMP/dmg-check"
           mkdir -p "$mnt"
           hdiutil attach -nobrowse -readonly -mountpoint "$mnt" Sorl.dmg >/dev/null
@@ -198,7 +176,6 @@ jobs:
             exit 1
           fi
 
-          # Informational only: runners may have Gatekeeper off.
           spctl -a -t open --context context:primary-signature -vv Sorl.dmg || true
           echo "dmg=Sorl.dmg" >> "$GITHUB_OUTPUT"
 
@@ -206,14 +183,11 @@ jobs:
         if: steps.dmg.outcome == 'failure'
         run: echo "::warning::The disk image step failed, so $TAG ships without Sorl.dmg. See the Create disk image log."
 
-      # The in-app updater reads appcast.xml from the latest release. Both the stapled zip and the feed are signed
-      # with the Sparkle EdDSA key (Info.plist's SUPublicEDKey), so a tampered download or feed is refused.
       - name: Write appcast
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
-          # Keep in step with the Sparkle version in Package.swift.
           sparkle_version=2.10.1
           sparkle_sha256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
           curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" \
@@ -221,12 +195,8 @@ jobs:
           echo "$sparkle_sha256  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c -
           mkdir -p "$RUNNER_TEMP/sparkle"
           tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
-          # The key goes in on stdin, never as an argument.
           sign() { printf '%s' "$SPARKLE_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - "$@"; }
 
-          # The same notes go in the feed and on the release page: this tag's CHANGELOG.md section, which
-          # auto-release.sh wrote from the PRs' titles and "Release notes" sections. A hand-pushed tag has no
-          # section, so it falls back to GitHub's generated notes.
           awk -v head="## [$TAG]" '
             index($0, head) == 1 { on = 1; next }
             on && /^## / { exit }
@@ -236,7 +206,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body > "$RUNNER_TEMP/notes.md"
           fi
 
-          enclosure=$(sign Sorl.zip)   # sparkle:edSignature="…" length="…"
+          enclosure=$(sign Sorl.zip)
           plist=build/Sorl.app/Contents/Info.plist
           build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
           short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
@@ -261,7 +231,7 @@ jobs:
             echo '  </channel>'
             echo '</rss>'
           } > appcast.xml
-          sign appcast.xml --disable-signing-warning   # embeds the feed signature (SURequireSignedFeed)
+          sign appcast.xml --disable-signing-warning
           xmllint --noout appcast.xml
           cat appcast.xml
 
@@ -272,7 +242,6 @@ jobs:
         run: |
           assets=(Sorl.zip appcast.xml)
           if [ -n "$DMG" ]; then assets+=("$DMG"); fi
-          # A rerun (e.g. after a failed tap dispatch) replaces the assets instead of failing.
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
             exit 0
@@ -285,18 +254,15 @@ jobs:
             --notes-file "$RUNNER_TEMP/notes.md" \
             $prerelease
 
-      # Stable releases only: the tap reads releases/latest, which skips prereleases.
-      # Without the token the tap's daily auto-update still picks the release up.
       - name: Trigger homebrew-tap update
         if: env.HAS_TAP_TOKEN == 'true' && !contains(env.TAG, '-')
-        uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0 # v3.0.0
+        uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0
         with:
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           repository: karbassi/homebrew-tap
           event-type: release
           client-payload: '{"cask": "sorl"}'
 
-      # Literal paths: shell variables like $KC don't survive between steps.
       - name: Clean up signing
         if: always()
         run: |

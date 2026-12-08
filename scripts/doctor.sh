@@ -1,5 +1,4 @@
 #!/bin/bash
-# Read-only environment check for Sorl. Never installs or changes anything.
 set -uo pipefail
 MIN_YTDLP="2026.08.19"
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }

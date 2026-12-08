@@ -1,7 +1,6 @@
 import Foundation
 
 public enum TimeFormat {
-    /// 5 → "0:05", 754 → "12:34", 3723 → "1:02:03", NaN/negative → "--:--"
     public static func clock(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "--:--" }
         let total = Int(seconds.rounded(.down))
@@ -11,7 +10,6 @@ public enum TimeFormat {
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 
-    /// "−3:21" style remaining time, with a real minus sign (U+2212) as Music and QuickTime use, not a hyphen.
     public static func remaining(_ current: Double, of duration: Double) -> String {
         guard duration.isFinite, duration > 0 else { return "--:--" }
         return "\u{2212}" + clock(max(0, duration - current))

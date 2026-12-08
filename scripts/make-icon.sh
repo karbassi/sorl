@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Packs the brand icon (docs/brand/sorl-icon-1024.png) into an .icns.
-# Usage: scripts/make-icon.sh Resources/AppIcon.icns
 set -euo pipefail
 
 SOURCE="docs/brand/sorl-icon-1024.png"

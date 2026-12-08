@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import SorlCore
 
-/// Builds ISO-BMFF boxes byte by byte, laid out like YouTube's DASH audio.
 enum MP4 {
     static func be(_ value: UInt64, _ width: Int) -> [UInt8] {
         (0..<width).reversed().map { UInt8(truncatingIfNeeded: value >> (8 * UInt64($0))) }
@@ -12,7 +11,6 @@ enum MP4 {
         be(UInt64(8 + payload.count), 4) + Array(type.utf8) + payload
     }
 
-    /// A box with a 64-bit `largesize` header.
     static func largeBox(_ type: String, _ payload: [UInt8] = []) -> [UInt8] {
         be(1, 4) + Array(type.utf8) + be(UInt64(16 + payload.count), 8) + payload
     }
@@ -20,7 +18,6 @@ enum MP4 {
     static let ftyp = box("ftyp", Array("dash".utf8) + be(0, 4) + Array("iso6mp41".utf8))
     static let moov = box("moov", box("mvhd", [UInt8](repeating: 0, count: 100)))
 
-    /// `references` are (referenced_size, subsegment_duration) pairs; `hierarchical` marks the first as pointing at a `sidx`.
     static func sidx(version: UInt8 = 0, timescale: UInt32 = 44100, firstOffset: UInt64 = 0,
                      references: [(UInt32, UInt32)], hierarchical: Bool = false) -> [UInt8] {
         var payload = [version, 0, 0, 0] + be(1, 4) + be(UInt64(timescale), 4)
@@ -50,7 +47,7 @@ enum MP4 {
         let sidxEnd = initEnd + Int64(sidx.count)
         #expect(index.initRange == 0..<initEnd)
         #expect(index.timescale == 44100)
-        let tenSeconds: Double = 440_320.0 / 44100.0   // 9.98 s, as YouTube cuts them
+        let tenSeconds: Double = 440_320.0 / 44100.0
         let expected: [SegmentIndex.Segment] = [
             .init(offset: sidxEnd, size: 161_490, duration: tenSeconds),
             .init(offset: sidxEnd + 161_490, size: 161_441, duration: tenSeconds),
@@ -78,7 +75,7 @@ enum MP4 {
         let free = MP4.largeBox("free", [UInt8](repeating: 0, count: 20))
         let file = MP4.ftyp + MP4.moov + free + MP4.sidx(references: references)
         guard case .index(let index) = try parse(file) else { Issue.record("expected an index"); return }
-        #expect(index.initRange == 0..<Int64(MP4.ftyp.count + MP4.moov.count))   // init ends at moov, not at sidx
+        #expect(index.initRange == 0..<Int64(MP4.ftyp.count + MP4.moov.count))
         #expect(index.segments.first?.offset == Int64(file.count))
     }
 
@@ -90,7 +87,6 @@ enum MP4 {
         #expect(index.coversFile(ofLength: end))
         #expect(!index.coversFile(ofLength: end - 1))
         #expect(!index.coversFile(ofLength: end + 1))
-        // An unknown length (`Content-Range: bytes 0-1/*`) cannot be checked.
         #expect(!index.coversFile(ofLength: nil))
         #expect(!SegmentIndex(initRange: 0..<10, timescale: 1, segments: []).coversFile(ofLength: 10))
     }
@@ -103,9 +99,7 @@ enum MP4 {
 
         #expect(try parse([]) == .needsBytes(8))
         #expect(try parse(Array(file.prefix(5))) == .needsBytes(8))
-        // Only moov's header is needed to skip it; the next header sits right after it.
         #expect(try parse(Array(file.prefix(moovStart + 8))) == .needsBytes(Int64(sidxStart + 8)))
-        // The sidx itself must be complete.
         #expect(try parse(Array(file.prefix(sidxStart + 8))) == .needsBytes(Int64(file.count)))
         #expect(try parse(Array(file.dropLast())) == .needsBytes(Int64(file.count)))
 
@@ -124,38 +118,29 @@ enum MP4 {
         }
         guard case .index(let index) = try parse(Array(file.prefix(length))) else { Issue.record("expected an index"); return }
         #expect(index.segments.count == references.count)
-        #expect(rounds == 6)   // four box headers, free's largesize, then the rest of sidx
+        #expect(rounds == 6)
     }
 
     @Test func rejectsFilesWithoutAUsableIndex() throws {
-        // Media before any index: an ordinary fragmented or progressive MP4.
         #expect(throws: SegmentIndex.ParseError.noIndex) { try parse(MP4.ftyp + MP4.moov + MP4.box("moof") + MP4.sidx(references: references)) }
         #expect(throws: SegmentIndex.ParseError.noIndex) { try parse(MP4.ftyp + MP4.box("mdat") + MP4.moov) }
-        // A box that runs to the end of the file.
         #expect(throws: SegmentIndex.ParseError.noIndex) { try parse(MP4.ftyp + MP4.be(0, 4) + Array("moov".utf8)) }
-        // An index with no init section before it.
         #expect(throws: SegmentIndex.ParseError.unsupported) { try parse(MP4.ftyp + MP4.sidx(references: references) + MP4.moov) }
-        // Unknown version, and a hierarchical index pointing at further sidx boxes.
         #expect(throws: SegmentIndex.ParseError.unsupported) { try parse(MP4.ftyp + MP4.moov + MP4.sidx(version: 2, references: references)) }
         #expect(throws: SegmentIndex.ParseError.unsupported) { try parse(MP4.ftyp + MP4.moov + MP4.sidx(references: references, hierarchical: true)) }
     }
 
     @Test func rejectsMalformedBoxes() throws {
-        // A size smaller than the header itself.
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.ftyp + MP4.be(4, 4) + Array("free".utf8)) }
-        // A largesize that does not fit in Int64.
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.be(1, 4) + Array("free".utf8) + MP4.be(UInt64.max, 8)) }
-        // A box that ends at the largest representable offset.
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.be(1, 4) + Array("free".utf8) + MP4.be(UInt64(Int64.max), 8)) }
-        // Segments that run past the largest representable offset.
         let sidxEnd = UInt64(MP4.ftyp.count + MP4.moov.count + MP4.sidx(version: 1, references: references).count)
         let far = MP4.sidx(version: 1, firstOffset: UInt64(Int64.max) - sidxEnd, references: references)
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.ftyp + MP4.moov + far) }
-        // No timescale, no references, or more references than the box holds.
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.ftyp + MP4.moov + MP4.sidx(timescale: 0, references: references)) }
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.ftyp + MP4.moov + MP4.sidx(references: [])) }
         var short = MP4.sidx(references: references)
-        short.replaceSubrange(30..<32, with: MP4.be(4, 2))   // reference_count 4, room for 3
+        short.replaceSubrange(30..<32, with: MP4.be(4, 2))
         #expect(throws: SegmentIndex.ParseError.malformed) { try parse(MP4.ftyp + MP4.moov + short) }
     }
 }

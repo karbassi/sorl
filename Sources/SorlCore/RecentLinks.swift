@@ -5,12 +5,9 @@ public struct RecentLink: Codable, Equatable, Sendable, Identifiable {
     public let url: URL
     public var title: String
     public var lastPlayed: Date
-    /// Nil for entries recorded before kinds were stored; `resolvedKind` infers it from the URL.
     public var kind: LinkKind?
     public var duration: Double?
-    /// Videos in a playlist or Mix.
     public var count: Int?
-    /// Played to the end: the row shows a full gray bar and clicking it starts over.
     public var finished: Bool
 
     public init(url: URL, title: String, lastPlayed: Date, kind: LinkKind? = nil, duration: Double? = nil, count: Int? = nil,
@@ -41,9 +38,7 @@ public struct RecentLink: Codable, Equatable, Sendable, Identifiable {
     public var trailingText: String? { LibraryTrailing.text(kind: resolvedKind, duration: duration, count: count) }
 }
 
-/// Most-recent-first list of played videos, playlists and Mixes, capped at `limit`.
 public struct RecentLinksStore: Equatable, Sendable {
-    /// Enough to reach back past "Last week" for a daily listener.
     public static let limit = 100
     public private(set) var items: [RecentLink]
 
@@ -63,7 +58,6 @@ public struct RecentLinksStore: Equatable, Sendable {
         return try encoder.encode(items)
     }
 
-    /// Moves `url` to the top with fresh metadata. Playing something again clears its finished mark.
     public mutating func record(url: URL, title: String, kind: LinkKind? = nil, duration: Double? = nil, count: Int? = nil,
                                 date: Date = Date()) {
         let old = items.first { $0.url == url }
@@ -73,7 +67,6 @@ public struct RecentLinksStore: Equatable, Sendable {
         if items.count > Self.limit { items.removeLast(items.count - Self.limit) }
     }
 
-    /// Marks `url` as played to the end.
     public mutating func markFinished(_ url: URL) {
         guard let i = items.firstIndex(where: { $0.url == url }) else { return }
         items[i].finished = true
@@ -87,7 +80,6 @@ public struct RecentLinksStore: Equatable, Sendable {
         items.removeAll()
     }
 
-    /// The items in date groups, newest first, skipping empty groups.
     public func grouped(now: Date = Date(), calendar: Calendar = .current) -> [(group: RecentGroup, items: [RecentLink])] {
         let byGroup = Dictionary(grouping: items) { RecentGroup.group(for: $0.lastPlayed, now: now, calendar: calendar) }
         return RecentGroup.allCases.compactMap { g in byGroup[g].map { (g, $0) } }

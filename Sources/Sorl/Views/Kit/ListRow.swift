@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The one row every list uses (Up next, Saved, Recent, F5): a 32pt thumbnail, a one-line title and trailing text,
-/// 42pt tall. On hover or focus the row turns gray and its hover controls replace the trailing text in place.
 struct ListRow: View {
     enum Trailing: Equatable {
         case text(String)
@@ -13,7 +11,6 @@ struct ListRow: View {
         case add, remove
     }
 
-    /// The Recent thumbnail bar: a blue position, or a full gray bar once finished.
     enum Progress: Equatable {
         case position(Double)
         case finished
@@ -22,32 +19,24 @@ struct ListRow: View {
     let id: String
     let title: String
     var thumbnail: URL?
-    /// The track's own URL, used only to show a small non-YouTube source badge on the thumbnail. nil = no badge.
     var sourceURL: URL? = nil
     var trailing: Trailing = .none
     var downloaded = false
     var progress: Progress?
     var isCurrent = false
     var hoverActions: [HoverAction] = []
-    /// Up next rows show a drag grip over the thumbnail on hover.
     var reorderable = false
-    /// What the remove button and its accessibility action say ("Remove from Saved").
     var removeLabel = "Remove"
     var onTap: () -> Void = {}
     var onAdd: () -> Void = {}
     var onRemove: () -> Void = {}
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
-    /// The demo harness forces hover by this key (the item's cache key), since row ids are random.
     var hoverKey: String?
-    /// The grip's drag, in the list's coordinate space: the vertical translation, then the end.
     var onDragChanged: ((DragGesture.Value) -> Void)?
     var onDragEnded: (() -> Void)?
-    /// Lifted while being dragged: white with a shadow.
     var isDragging = false
-    /// Briefly marked after being added (G3).
     var isHighlighted = false
-    /// F5's rows are a little roomier: 44pt, 8pt side padding, a 12pt gap.
     var roomy = false
 
     @State private var hovering = false
@@ -80,8 +69,6 @@ struct ListRow: View {
         .contentShape(.rect(cornerRadius: PanelStyle.rowRadius))
         .onTapGesture(perform: onTap)
         .onPanelHover { hovering = $0 }
-        // Rows take focus only with Full Keyboard Access, like other macOS lists; otherwise the panel would focus
-        // (and highlight) the first row every time it opens.
         .focusable(NSApp.isFullKeyboardAccessEnabled)
         .focused($focused)
         .focusEffectDisabled()
@@ -178,7 +165,6 @@ struct ListRow: View {
         }
     }
 
-    /// The coordinate space reorder drags are measured in.
     static let dragSpace = "list-drag"
 
     private var accessibilityLabel: String {
@@ -190,13 +176,11 @@ struct ListRow: View {
         }
         if downloaded { parts.append("Downloaded") }
         if progress == .finished { parts.append("Finished") }
-        // The source badge is a decoration VoiceOver can't reach (the row ignores its children), so name the source here.
         if let source = MediaSource(url: sourceURL).accessibilityName { parts.append(source) }
         return parts.joined(separator: ", ")
     }
 }
 
-/// Accessibility actions mirroring the hover controls, so nothing depends on a mouse.
 private struct RowActions: ViewModifier {
     let row: ListRow
 
@@ -215,7 +199,6 @@ private struct RowActions: ViewModifier {
     }
 }
 
-/// The 3pt bar along the bottom of a Recent thumbnail.
 private struct ProgressStrip: View {
     let progress: ListRow.Progress
 
@@ -237,7 +220,6 @@ private struct ProgressStrip: View {
     }
 }
 
-/// A Played row: text only, gray, indented (Up next's "Played (n)" disclosure).
 struct PlayedRow: View {
     let title: String
     var onTap: () -> Void = {}
@@ -264,7 +246,6 @@ struct PlayedRow: View {
     }
 }
 
-/// Six white dots in two columns: the drag grip over an Up next thumbnail.
 private struct GripDots: View {
     var body: some View {
         Grid(horizontalSpacing: 3, verticalSpacing: 3) {

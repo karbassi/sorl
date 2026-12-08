@@ -3,17 +3,10 @@ import Foundation
 import SorlCore
 import os
 
-/// Pauses playback when the output being played through goes away, like Music.app does. AVPlayer would otherwise
-/// carry on out of the next device. Two ways that happens:
-/// - The default output device goes away (AirPods, a Bluetooth or USB device disconnecting).
-/// - The built-in device's data source flips from headphones to speakers (a MacBook's wired headphones unplugged:
-///   the jack is a data source on the built-in device, so the default device ID doesn't change).
-/// Plugging something in or picking another output keeps playing (`OutputRoute`).
 final class OutputDeviceWatcher {
     private let engine: PlayerEngine
     private let log = Logger(subsystem: "com.karbassi.sorl", category: "output")
     private static let system = AudioObjectID(kAudioObjectSystemObject)
-    /// How long to wait before re-checking a departed device that still looked present when the change fired.
     private static let recheckDelay: TimeInterval = 0.5
     private var defaultAddress = OutputDeviceWatcher.address(kAudioHardwarePropertyDefaultOutputDevice)
     private var sourceAddress = OutputDeviceWatcher.address(kAudioDevicePropertyDataSource, scope: kAudioDevicePropertyScopeOutput)
@@ -37,15 +30,12 @@ final class OutputDeviceWatcher {
         watchDataSource()
     }
 
-    /// Call on shutdown; the listeners otherwise outlive the app's teardown.
     func stop() {
         unwatchDataSource()
         guard let defaultListener else { return }
         AudioObjectRemovePropertyListenerBlock(Self.system, &defaultAddress, .main, defaultListener)
         self.defaultListener = nil
     }
-
-    // MARK: Default device
 
     private func defaultOutputChanged() {
         let previous = device
@@ -58,7 +48,6 @@ final class OutputDeviceWatcher {
         log.notice("default output \(previous) -> \(current), old still present: \(present), playing: \(self.engine.isPlaying)")
         decide(previous: previous, current: current, present: present)
         guard present, engine.isPlaying else { return }
-        // The old device can still be listed and alive while it's being torn down. Look again shortly.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.recheckDelay) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.device == current else { return }
@@ -74,11 +63,8 @@ final class OutputDeviceWatcher {
         }
     }
 
-    // MARK: Data source (built-in headphone jack)
-
     private func watchDataSource() {
         dataSource = Self.dataSource(of: device)
-        // Most devices have no data source; only watch the ones that do.
         guard dataSource != nil else { return }
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             MainActor.assumeIsolated { self?.dataSourceChanged() }
@@ -105,8 +91,6 @@ final class OutputDeviceWatcher {
         }
     }
 
-    // MARK: CoreAudio reads
-
     private static func address(_ selector: AudioObjectPropertySelector,
                                 scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
@@ -120,7 +104,6 @@ final class OutputDeviceWatcher {
         return id
     }
 
-    /// The device's current output data source (e.g. 'hdpn', 'ispk'), or nil if it has none.
     private static func dataSource(of id: AudioDeviceID) -> UInt32? {
         var address = address(kAudioDevicePropertyDataSource, scope: kAudioDevicePropertyScopeOutput)
         guard id != kAudioObjectUnknown, AudioObjectHasProperty(id, &address) else { return nil }
@@ -130,7 +113,6 @@ final class OutputDeviceWatcher {
         return source
     }
 
-    /// Whether `id` is still in the system's device list and alive.
     private static func isPresent(_ id: AudioDeviceID) -> Bool {
         var listAddress = address(kAudioHardwarePropertyDevices)
         var size: UInt32 = 0

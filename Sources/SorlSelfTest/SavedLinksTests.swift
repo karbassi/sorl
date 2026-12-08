@@ -36,15 +36,11 @@ import Testing
         #expect(!store.contains(URL(string: "https://youtu.be/v0")!))
     }
 
-    // MARK: Sync
-
-    /// A whole second, so `t + 0.7` and `t + 0.2` share it.
     private static let t = Date(timeIntervalSinceReferenceDate: 800_000_000)
     private static func url(_ n: Int) -> URL { URL(string: "https://youtu.be/s\(n)")! }
     private static func link(_ n: Int, _ seconds: Double, title: String? = nil) -> SavedLink {
         SavedLink(url: url(n), title: title ?? "\(n)", savedAt: t.addingTimeInterval(seconds))
     }
-    /// A full store: item `n` saved at `t + n`, newest first.
     private static func fullStore() -> SavedLinksStore {
         SavedLinksStore(items: (0..<SavedLinksStore.limit).reversed().map { link($0, Double($0)) })
     }
@@ -97,7 +93,6 @@ import Testing
         #expect(diff.deletes.isEmpty)
 
         #expect(SavedLinksStore.changes(from: old, to: old).upserts.isEmpty)
-        // A sub-second difference alone is not a change.
         let jittered = SavedLinksStore(items: [Self.link(3, 3.4), Self.link(2, 2.9), Self.link(1, 1.1)])
         #expect(SavedLinksStore.changes(from: old, to: jittered).upserts.isEmpty)
     }
@@ -124,7 +119,6 @@ import Testing
     }
 
     @Test func remoteCopyWithinTheSameSecondIsNeitherNewerNorOlder() {
-        // Raw dates would call local (t + 0.7) newer than remote (t + 0.2) and re-queue forever.
         var store = SavedLinksStore(items: [Self.link(1, 0.7, title: "local")])
         let remote = Self.link(1, 0.2, title: "remote")
         var applied = store.applyRemote(remote)
@@ -132,7 +126,6 @@ import Testing
         #expect(store.items.count == 1)
         #expect(store.items.first?.title == "remote")
         #expect(store.items.first?.savedAt == Self.t)
-        // Applying the same record again changes nothing that would upload.
         let before = store
         applied = store.applyRemote(remote)
         #expect(applied)
@@ -156,7 +149,6 @@ import Testing
         store.applyRemote(Self.link(3, 30))
         store.applyRemote(Self.link(2, 20))
         #expect(store.items.map(\.url) == [Self.url(3), Self.url(2), Self.url(10), Self.url(1)])
-        // A newer remote copy moves an existing item up.
         store.applyRemote(Self.link(1, 40))
         #expect(store.items.map(\.url) == [Self.url(1), Self.url(3), Self.url(2), Self.url(10)])
     }
@@ -167,7 +159,6 @@ import Testing
         #expect(store.items.count == SavedLinksStore.limit)
         #expect(store.items.first?.url == Self.url(9999))
         #expect(!store.contains(Self.url(0)))
-        // Older than everything: lands past the end and falls off.
         store.applyRemote(Self.link(8888, -5))
         #expect(store.items.count == SavedLinksStore.limit)
         #expect(!store.contains(Self.url(8888)))
@@ -193,7 +184,6 @@ import Testing
         store.applyRemoteDelete(recordName: "saved-" + String(repeating: "0", count: 64), map: map)
         #expect(store.items.count == 2)
 
-        // A name made with another key matches nothing.
         let otherName = SyncRecords.savedRecordName(for: Self.url(1), key: SymmetricKey(size: .bits256))
         store.applyRemoteDelete(recordName: otherName, map: map)
         #expect(store.items.count == 2)

@@ -1,9 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// The player (F1, F1b), 304pt. Calm at rest: artwork, title, subtitle, the scrubber, the time and previous,
-/// play/pause and next. The star, ±15, the knob, the footer and the bar's + fade in on hover or keyboard focus,
-/// by opacity only, so nothing moves.
 struct PlayerView: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(PanelState.self) private var state
@@ -41,7 +38,6 @@ struct PlayerView: View {
     }
 }
 
-/// 64pt artwork, the video title (14pt semibold), the subtitle, and the star (revealed).
 struct NowPlayingHeader: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(AppSettings.self) private var settings
@@ -81,7 +77,6 @@ struct NowPlayingHeader: View {
         engine.track?.title ?? engine.resolvingTitle ?? engine.upNext.current?.title ?? "Nothing playing"
     }
 
-    /// The current chapter when the video has chapters, otherwise the playlist or source, otherwise the channel.
     private var subtitle: String {
         if engine.isResolving { return "Loading…" }
         if let chapter = engine.chapter, engine.skipsByChapter { return chapter.title }
@@ -89,7 +84,6 @@ struct NowPlayingHeader: View {
         return engine.track?.channel ?? ""
     }
 
-    /// The star always saves the video playing, even inside a playlist.
     private func toggleSaved() {
         guard let url = engine.savableTrack?.url else { return }
         let removed = settings.saved.items.first { $0.url == url }
@@ -107,7 +101,6 @@ struct NowPlayingHeader: View {
     }
 }
 
-/// ⏮ (−15) ▶︎ (+15) ⏭: ±15 are revealed. ⏮/⏭ step through chapters first.
 struct TransportControls: View {
     @Environment(PlayerEngine.self) private var engine
     let revealed: Bool
@@ -135,7 +128,6 @@ struct TransportControls: View {
     }
 }
 
-/// Speed, repeat, volume and the Settings gear, all revealed.
 struct PlaybackFooter: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(PanelState.self) private var state
@@ -157,7 +149,6 @@ struct PlaybackFooter: View {
     }
 }
 
-/// Click steps up (1, 1.25, 1.5, 1.75, 2, 0.75), Option-click or scrolling steps down, double-click resets to 1×.
 struct SpeedPill: View {
     @Environment(PlayerEngine.self) private var engine
 
@@ -186,7 +177,6 @@ struct SpeedPill: View {
     }
 }
 
-/// Off → all → one; the tooltip names the mode, and it's tinted while on.
 struct RepeatToggle: View {
     @Environment(PlayerEngine.self) private var engine
 
@@ -213,7 +203,6 @@ struct PlayerVolume: View {
     }
 }
 
-/// A 4pt track with a gray fill; click or drag anywhere on it.
 struct ThinSlider: View {
     let value: Double
     let onChange: (Double) -> Void
@@ -235,8 +224,6 @@ struct ThinSlider: View {
     }
 }
 
-/// The bar under the player: a grabber, "Up next" and the next title. Click opens the drawer; + (revealed) opens it
-/// with the paste field focused.
 struct UpNextBar: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(PanelState.self) private var state
@@ -283,7 +270,6 @@ struct UpNextBar: View {
 }
 
 extension View {
-    /// Scroll-wheel steps: positive is up. One step per gesture tick, ignoring momentum.
     func onScrollWheel(_ action: @escaping (CGFloat) -> Void) -> some View {
         background(ScrollWheelCatcher(action: action))
     }

@@ -2,13 +2,7 @@ import Foundation
 import SorlCore
 import os
 
-/// Downloads a track's whole stream into `AudioCache`, so the next play of it needs no network.
-///
-/// The player streams only what it is about to play and keeps none of it (HLS segments go straight from YouTube to
-/// AVFoundation), so the file is fetched separately, one bounded range at a time like the loaders, and committed only
-/// once every byte is on disk.
 nonisolated enum AudioDownloader {
-    /// Big enough to keep the request count low, still well under the ~10 MB YouTube serves unthrottled.
     static let chunkSize: Int64 = 4 << 20
 
     enum Failure: Error {
@@ -19,8 +13,6 @@ nonisolated enum AudioDownloader {
 
     private static let log = Logger(subsystem: "com.karbassi.sorl", category: "audio-cache")
 
-    /// Off the main actor: the writes and the final move are blocking file I/O.
-    /// - Parameter progress: bytes written so far and the file's total, after each chunk.
     @concurrent
     static func download(_ track: Track, key: String, into cache: AudioCache,
                          progress: @escaping @Sendable (_ written: Int64, _ total: Int64) -> Void = { _, _ in }) async throws {

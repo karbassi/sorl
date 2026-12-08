@@ -1,11 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// What ⌘V does depends on where you are:
-/// - Player (F1): the F6 prompt.
-/// - Up next: adds to the end; the toast offers "Play next instead".
-/// - Saved or Recent: switches to Up next and adds to the end.
-/// - Nothing playing (F5): plays now.
 @MainActor
 enum PasteRouter {
     static func handle(_ request: PasteRequest, engine: PlayerEngine, state: PanelState, toasts: ToastCenter) {
@@ -24,7 +19,6 @@ enum PasteRouter {
         }
     }
 
-    /// Shows F6 at once with what's known, then fills in the title and length.
     private static func prompt(_ text: String, engine: PlayerEngine, state: PanelState) {
         guard let link = LinkParser.parse(text) else { return }
         let kind: LinkKind = link.kind.isMix ? .mix : link.isPlaylist ? .playlist : .video
@@ -64,7 +58,6 @@ enum PasteRouter {
     }
 }
 
-/// F6: the card over the player. Play now (Return), Play next, Add to end, Cancel (Esc or a click outside).
 struct PastePromptCard: View {
     @Environment(PanelState.self) private var state
     let prompt: PastePrompt
@@ -114,7 +107,6 @@ struct PastePromptCard: View {
         }
     }
 
-    /// "Video · 58:12 · from your clipboard"
     private var detail: String {
         let kind = switch prompt.kind {
         case .video: "Video"

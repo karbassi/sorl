@@ -1,8 +1,6 @@
 import Foundation
 
-/// A titled part of a video, such as one track of a DJ mix (YouTube's chapters).
 public struct Chapter: Equatable, Hashable, Sendable, Codable {
-    /// Seconds from the start of the video.
     public var start: Double
     public var end: Double?
     public var title: String
@@ -15,23 +13,18 @@ public struct Chapter: Equatable, Hashable, Sendable, Codable {
 }
 
 extension Track {
-    /// A chapter starting this close ahead counts as reached: a boundary observer can fire a hair early.
     public static let chapterTolerance: Double = 0.5
 
-    /// The chapter playing at `seconds`; nil without chapters or before the first one starts.
     public func chapter(at seconds: Double) -> Chapter? {
         chapterIndex(at: seconds).map { chapters[$0] }
     }
 
-    /// Where Next goes: the start of the chapter after the one playing at `seconds`.
     public func nextChapterStart(after seconds: Double) -> Double? {
         guard !chapters.isEmpty else { return nil }
         let next = chapterIndex(at: seconds).map { $0 + 1 } ?? 0
         return chapters.indices.contains(next) ? chapters[next].start : nil
     }
 
-    /// Where Previous goes: the start of the current chapter once more than `restartAfter` seconds in, else the one
-    /// before it (the very start from the first chapter). Nil without chapters.
     public func previousChapterStart(from seconds: Double, restartAfter: Double = 3) -> Double? {
         guard !chapters.isEmpty else { return nil }
         guard let index = chapterIndex(at: seconds) else { return 0 }

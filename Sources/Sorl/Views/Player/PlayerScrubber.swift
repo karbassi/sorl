@@ -1,15 +1,12 @@
 import SwiftUI
 import SorlCore
 
-/// The scrubber (F1): a 6pt track with the accent fill, the cache band behind it, and a knob that fades in on hover.
-/// Under it: elapsed on the left; the rest marks, the cache glyph and the remaining (or total) time on the right.
 struct PlayerScrubber: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(AppSettings.self) private var settings
     let revealed: Bool
     @State private var dragValue: Double?
 
-    /// The track's inset inside the 300pt row, so the knob never leaves it.
     private let inset: CGFloat = 13
 
     var body: some View {
@@ -19,12 +16,8 @@ struct PlayerScrubber: View {
         VStack(spacing: 4) {
             GeometryReader { proxy in
                 let width = proxy.size.width - inset * 2
-                // A fraction's spot on the track; the ends stretch to the row's own edges, so a full band is a capsule.
                 let x = { (f: Double) -> CGFloat in f <= 0 ? 0 : f >= 1 ? proxy.size.width : inset + width * f }
                 ZStack(alignment: .leading) {
-                    // The cache band: how much of the video is saved for next time, filled from the start, plus what
-                    // AVPlayer has buffered. A faint knob-tall band under the track, like YouTube's buffer bar. Once the
-                    // whole file is on disk it would only be a full-width capsule, so it fades out and the ⤓ says it.
                     Group {
                         let cached = engine.cacheState.fraction
                         if cached < 1 {
@@ -103,7 +96,6 @@ struct PlayerScrubber: View {
             .offset(x: from)
     }
 
-    /// "15 minutes 4 seconds of 2 hours 31 minutes", plus "buffering" while stalled.
     private func accessibilityValue(shown: Double, duration: Double) -> String {
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .full
@@ -119,8 +111,6 @@ struct PlayerScrubber: View {
     }
 }
 
-/// At rest, a non-default repeat or speed shows as a small blue mark beside the time; on hover the footer shows the
-/// real controls, so the marks fade out.
 struct RestMarks: View {
     @Environment(PlayerEngine.self) private var engine
     let revealed: Bool
@@ -148,8 +138,6 @@ struct RestMarks: View {
     }
 }
 
-/// The cache glyph by the time. While the copy for next time downloads, a gray ↓ with the share saved; once the
-/// whole video is on disk, the blue ⤓ the rows use for "downloaded". The two differ in shape, not only colour.
 struct CacheGlyph: View {
     @Environment(PlayerEngine.self) private var engine
 
@@ -159,7 +147,6 @@ struct CacheGlyph: View {
         let downloaded: Bool
     }
 
-    /// Nil while nothing is saved yet (the first 20 seconds, another site, a file too large to cache).
     static func status(_ engine: PlayerEngine) -> Status? {
         guard engine.track != nil, !engine.isResolving else { return nil }
         switch engine.cacheState {

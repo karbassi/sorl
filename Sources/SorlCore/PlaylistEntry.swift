@@ -1,6 +1,5 @@
 import Foundation
 
-/// One line of `yt-dlp --flat-playlist -j` output.
 public struct PlaylistEntry: Equatable, Sendable, Identifiable {
     public let id: String
     public let title: String
@@ -21,14 +20,12 @@ public struct PlaylistEntry: Equatable, Sendable, Identifiable {
         self.playlistID = playlistID
     }
 
-    /// Private/deleted videos are listed by YouTube with placeholder titles and no duration.
     public var isAvailable: Bool {
         !(title == "[Private video]" || title == "[Deleted video]" || title == "[Unavailable video]")
     }
 
     public var link: MediaLink { LinkParser.parse(url.absoluteString) ?? MediaLink(original: url, kind: .video(id: id)) }
 
-    /// Decodes newline-delimited JSON. Skips malformed lines rather than failing the whole playlist.
     public static func decodeLines(_ data: Data) -> [PlaylistEntry] {
         let decoder = JSONDecoder()
         return data.split(separator: UInt8(ascii: "\n")).compactMap { line -> PlaylistEntry? in

@@ -4,16 +4,8 @@ import SorlCore
 import UniformTypeIdentifiers
 import os
 
-/// Feeds AVPlayer a YouTube stream in bounded byte ranges.
-///
-/// AVPlayer asks for open-ended ranges (`bytes=N-`), which YouTube throttles to about twice real time
-/// (~32 KB/s for a 128 kbps track). Short videos survive that; a two-hour mix never becomes ready, and a
-/// seek into it stalls. Bounded ranges are served at full speed, so this loader sits between AVPlayer and
-/// the stream and turns every request into a sequence of small `bytes=a-b` fetches.
 nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Sendable {
-    /// Swapped in for `https` so AVFoundation routes the asset's loads through this delegate.
     static let scheme = "sorl-stream"
-    /// Well under the ~10 MB YouTube serves unthrottled; small enough that a seek starts quickly.
     static let chunkSize: Int64 = 1 << 20
 
     let queue = DispatchQueue(label: "com.karbassi.sorl.stream-loader")
@@ -24,8 +16,6 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
     private let log = Logger(subsystem: "com.karbassi.sorl", category: "stream")
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    /// Called once, off the main thread, when YouTube refuses the stream URL. AVFoundation answers a failed load by
-    /// waiting forever instead of failing the item, so the player has to be told to re-resolve.
     private let onRefused: @Sendable (ChunkedStreamLoader, StreamRefused) -> Void
 
     private struct State {
@@ -43,14 +33,12 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
         super.init()
     }
 
-    /// The URL to hand AVURLAsset: the stream URL with the custom scheme.
     var assetURL: URL {
         var components = URLComponents(url: streamURL, resolvingAgainstBaseURL: false)!
         components.scheme = Self.scheme
         return components.url!
     }
 
-    /// Stops every in-flight fetch (the item is being replaced or torn down).
     func cancelAll() {
         let tasks = state.withLock { state in
             defer { state.tasks.removeAll() }
@@ -59,8 +47,6 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
         tasks.forEach { $0.cancel() }
         session.invalidateAndCancel()
     }
-
-    // MARK: - AVAssetResourceLoaderDelegate
 
     func resourceLoader(_ resourceLoader: AVAssetResourceLoader, shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
         let key = ObjectIdentifier(loadingRequest)
@@ -76,8 +62,6 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
     func resourceLoader(_ resourceLoader: AVAssetResourceLoader, didCancel loadingRequest: AVAssetResourceLoadingRequest) {
         state.withLock { $0.tasks.removeValue(forKey: ObjectIdentifier(loadingRequest)) }?.cancel()
     }
-
-    // MARK: - Serving
 
     private func serve(_ request: AVAssetResourceLoadingRequest) async {
         do {
@@ -105,9 +89,7 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
             }
             request.finishLoading()
         } catch is CancellationError {
-            // AVFoundation cancelled the request (seek, buffer full, item replaced); it expects no reply.
         } catch let error as URLError where error.code == .cancelled {
-            // Same, surfaced by URLSession.
         } catch {
             log.error("stream fetch failed: \(error.localizedDescription, privacy: .public)")
             request.finishLoading(with: error)
@@ -119,12 +101,11 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
 
     private func contentLength() async throws -> Int64 {
         if let known = state.withLock({ $0.contentLength }) { return known }
-        _ = try await fetch(from: 0, through: 1)   // records the total from Content-Range
+        _ = try await fetch(from: 0, through: 1)
         guard let known = state.withLock({ $0.contentLength }) else { throw URLError(.cannotParseResponse) }
         return known
     }
 
-    /// A refused URL throws `StreamRefused`, which `onRefused` turns into a re-resolve.
     private func fetch(from start: Int64, through end: Int64) async throws -> Data {
         let (data, total) = try await RangeFetch.fetch(streamURL, headers: headers, from: start, through: end, session: session)
         if let total { state.withLock { $0.contentLength = total } }
@@ -132,7 +113,6 @@ nonisolated final class ChunkedStreamLoader: NSObject, AVAssetResourceLoaderDele
     }
 }
 
-/// AVAssetResourceLoadingRequest is not Sendable; each one is only touched by the task serving it.
 private struct UncheckedRequest: @unchecked Sendable {
     let value: AVAssetResourceLoadingRequest
 }
