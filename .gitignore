@@ -5,6 +5,7 @@ build/
 *.xcworkspace
 .DS_Store
 DerivedData/
+__pycache__/
 
 # App bundle output and SwiftPM build dirs are already ignored above.
 # Vendored dependency SOURCE is committed (Vendor/); its build output is not.
