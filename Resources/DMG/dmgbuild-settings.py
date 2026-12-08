@@ -1,4 +1,4 @@
-# dmgbuild settings for Sorl.dmg. scripts/make-dmg.sh passes `app` and `background` with -D; dmgbuild provides
+# dmgbuild settings for Sorl.dmg. .config/mise/tasks/dmg passes `app` and `background` with -D; dmgbuild provides
 # `defines`. Icon positions are icon centres in the 640 x 400 window; the background's arrow runs between them.
 import os.path
 

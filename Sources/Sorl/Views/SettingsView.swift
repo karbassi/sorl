@@ -281,7 +281,7 @@ struct SettingsView: View {
         .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.08)).frame(height: 1) }
     }
 
-    /// "Sorl 0.4.0 (183)": the build number (the commit count, from bundle.sh) tells two builds apart.
+    /// "Sorl 0.4.0 (183)": the build number (the commit count, from the build task) tells two builds apart.
     private var versionLabel: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "dev"

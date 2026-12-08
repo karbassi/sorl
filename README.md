@@ -131,7 +131,7 @@ SORL_TEAM_ID = "<your Team ID>"
 SORL_CK_ENV = "Development"
 ```
 
-Run `mise trust` after creating it. To build ad hoc again without deleting it, run `env -u SORL_SIGN_IDENTITY -u SORL_PROFILE ./scripts/bundle.sh`.
+Run `mise trust` after creating it. To build ad hoc again without deleting it, run `env -u SORL_SIGN_IDENTITY -u SORL_PROFILE .config/mise/tasks/build`.
 
 Dev builds use the CloudKit Development environment and releases use Production, so the two never share data. What a dev build syncs won't show up in a release build, and the other way round.
 
@@ -222,8 +222,7 @@ Sources/SorlSelfTest/    The test suite as a runnable executable (see "Testing" 
 Vendor/KeyboardShortcuts/  Vendored, lightly patched dependency (see Vendor/README.md).
 Resources/               Info.plist, the app icon and the menu bar glyphs.
 docs/brand/              Icon, glyphs, palette and voice (BRAND.md).
-scripts/bundle.sh        Assembles and ad-hoc-signs the .app from `swift build` output, no Xcode needed.
-scripts/make-icon.sh     Packs the brand icon into AppIcon.icns.
+.config/mise/tasks/      Every mise task as a script: build assembles and signs the .app from `swift build` output (no Xcode needed), dmg packs the disk image, icon makes AppIcon.icns.
 ```
 
 ### Testing
