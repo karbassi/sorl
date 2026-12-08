@@ -8,11 +8,15 @@ comment lines in each file with .comment-baseline.json:
     lint-comments.py            fail if a file has more comment lines than its baseline, or a file not in the
                                 baseline has any; also fail if a file has fewer, so the baseline is lowered with it
     lint-comments.py --update   rewrite the baseline to today's counts (only ever lowers a count; refuses to raise one)
+    lint-comments.py --update --allow-raise   the same, but may raise a count: only for a reviewed exception,
+                                such as a new kind of tool directive, and say why in the PR
     lint-comments.py --list     print every comment block (comments on consecutive lines merged) as JSON lines
     lint-comments.py --strip FILE:LINE ...   delete the comment blocks that start on those lines
 
-A few comments are directives a tool reads, not prose, and are always allowed: shebangs, `swift-tools-version`,
-`shellcheck`, `swiftlint:`, `noqa` and `type: ignore`. Standard library only, Python 3.9+.
+Files are picked by extension (.swift, .py, .sh, .yml, .yaml, .toml) or, without one, by a python or shell shebang;
+untracked files that aren't ignored count too. A few comments are read by tools, not people, and are always allowed:
+a shebang on line 1, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`, and the `# vX.Y.Z`
+after a GitHub Action pinned to a commit SHA. Standard library only, Python 3.9+.
 """
 import io
 import json
@@ -25,16 +29,39 @@ from pathlib import Path
 ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 BASELINE = ROOT / ".comment-baseline.json"
 HASH_SUFFIXES = {".sh", ".yml", ".yaml", ".toml"}
-DIRECTIVE = re.compile(r"^(#!|//\s*swift-tools-version|#\s*shellcheck\b|//\s*swiftlint:|#.*\bnoqa\b|#\s*type:\s*ignore)")
+DIRECTIVE = re.compile(r"^(//\s*swift-tools-version|#\s*shellcheck\b|//\s*swiftlint:|#\s*noqa\b|#\s*type:\s*ignore)")
+PINNED_ACTION = re.compile(r"uses:\s*\S+@[0-9a-f]{40}\s*$")
+PIN_VERSION = re.compile(r"#\s*v\d[\w.-]*\s*$")
+
+
+def language(name):
+    suffix = Path(name).suffix
+    if suffix == ".swift":
+        return "swift"
+    if suffix == ".py":
+        return "python"
+    if suffix in HASH_SUFFIXES:
+        return "hash"
+    if suffix:
+        return None
+    try:
+        first = (ROOT / name).open(errors="replace").readline()
+    except OSError:
+        return None
+    if re.match(r"#!.*\bpython", first):
+        return "python"
+    if re.match(r"#!.*\b(sh|bash|zsh)\b", first):
+        return "hash"
+    return None
 
 
 def tracked_files():
-    out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    for name in out.splitlines():
-        if name.startswith("Vendor/"):
+    cmd = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
+    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    for name in sorted(set(out.splitlines())):
+        if name.startswith("Vendor/") or not (ROOT / name).is_file():
             continue
-        p = Path(name)
-        if p.suffix in {".swift", ".py"} | HASH_SUFFIXES:
+        if language(name):
             yield name
 
 
@@ -110,15 +137,23 @@ def python_comments(src):
 
 
 def hash_comments(src):
-    """Shell, YAML and TOML: a # at the start of a line or after whitespace, outside quotes."""
+    """Shell, YAML and TOML: a # at the start of a line or after whitespace, outside quotes.
+
+    A quote opens only where a word starts (so the apostrophe in `don't` is text), and inside double quotes a
+    backslash escapes the next character.
+    """
     spans, offset = [], 0
     for line in src.splitlines(keepends=True):
-        quote = None
+        quote, escaped = None, False
         for k, ch in enumerate(line):
             if quote:
-                if ch == quote:
+                if escaped:
+                    escaped = False
+                elif ch == "\\" and quote == '"':
+                    escaped = True
+                elif ch == quote:
                     quote = None
-            elif ch in "\"'":
+            elif ch in "\"'" and (k == 0 or not line[k - 1].isalnum()):
                 quote = ch
             elif ch == "#" and (k == 0 or line[k - 1] in " \t"):
                 spans.append((offset + k, offset + len(line.rstrip("\n"))))
@@ -129,13 +164,16 @@ def hash_comments(src):
 
 def comments(name):
     src = (ROOT / name).read_text()
-    suffix = Path(name).suffix
-    spans = swift_comments(src) if suffix == ".swift" else python_comments(src) if suffix == ".py" else hash_comments(src)
+    lexer = {"swift": swift_comments, "python": python_comments, "hash": hash_comments}[language(name)]
+    spans = lexer(src)
     found = []
     for start, end in spans:
         text = src[start:end]
         line = src.count("\n", 0, start) + 1
+        before = src[src.rfind("\n", 0, start) + 1 : start]
         if line == 1 and text.startswith("#!") or DIRECTIVE.match(text):
+            continue
+        if PIN_VERSION.match(text) and PINNED_ACTION.search(before):
             continue
         found.append({"file": name, "line": line, "end_line": line + text.count("\n"), "text": text})
     return src, spans, found

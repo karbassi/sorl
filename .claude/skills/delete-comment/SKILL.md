@@ -10,10 +10,10 @@ Comments are banned in Sorl (see `docs/adr/0001-no-code-comments.md`). `scripts/
 ## 1. Inventory
 
 ```bash
-python3 -I scripts/lint-comments.py --list > "$SCRATCH/comments.jsonl"
+python3 -I scripts/lint-comments.py --list > "$(mktemp -d)/comments.jsonl"
 ```
 
-Each line is one comment block (comments on consecutive lines merged): `{file, line, end_line, text}`. Limit to the argument's paths if one was given. Directives a tool reads (shebang, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`) are never listed.
+Write it to your session scratchpad if you have one, otherwise a `mktemp -d` directory as above (note its path). Each line is one comment block (comments on consecutive lines merged): `{file, line, end_line, text}`. Limit to the argument's paths if one was given. Comments a tool reads (a shebang on line 1, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`, the `# vX.Y.Z` after a SHA-pinned GitHub Action) are never listed.
 
 ## 2. Categorise
 

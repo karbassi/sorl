@@ -4,7 +4,7 @@ Why Sorl's code is the way it is. Code comments are banned ([0001](0001-no-code-
 
 | ADR | Area | Decisions |
 |---|---|---|
-| [0001](0001-no-code-comments.md) | No code comments | 6 |
+| [0001](0001-no-code-comments.md) | No code comments | 7 |
 | [0002](0002-playback-engine.md) | Playback engine | 30 |
 | [0003](0003-stream-loading.md) | Stream loading | 54 |
 | [0004](0004-audio-cache.md) | Audio cache and stream cache | 23 |
