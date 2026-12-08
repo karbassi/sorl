@@ -229,13 +229,13 @@ final class PlayerEngine {
         if cacheState != .playingFromCache { cacheState = .none }   // an open cached file keeps playing from disk
     }
 
-    /// Downloads the loaded track into the audio cache once it has stayed loaded for `audioCacheDelay`.
+    /// Downloads the loaded track into the audio cache once it has stayed loaded for `audioCacheDelay`. Every site with a known duration is cached; a track without one (a live stream) is not.
     private func scheduleAudioDownload(_ track: Track, key: String) {
         if downloadKey == key, downloadTask != nil { return }   // already fetching this one (a reload or recovery)
         downloadTask?.cancel()
         downloadTask = nil
         downloadKey = nil
-        guard track.isYouTube, !track.isExpired(margin: 15 * 60) else {
+        guard track.duration != nil, !track.isExpired(margin: 15 * 60) else {
             cacheState = .none
             return
         }
