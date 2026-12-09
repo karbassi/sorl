@@ -1,9 +1,6 @@
 import Foundation
 
-/// HLS media playlists over a fragmented MP4, so AVPlayer streams it segment by segment.
 public enum HLSPlaylist {
-    /// A VOD playlist whose init section and segments are the byte ranges of `url` that `index` lists. AVPlayer
-    /// fetches each segment as a bounded range only as playback nears it, and takes the duration from the list.
     public static func media(_ index: SegmentIndex, url: URL) -> String {
         let uri = url.absoluteString
         let longest = index.segments.map(\.duration).max() ?? 0
@@ -16,7 +13,6 @@ public enum HLSPlaylist {
         ]
         lines.reserveCapacity(lines.count + 3 * index.segments.count + 1)
         for segment in index.segments {
-            // Six decimals: rounding error summed over ~700 segments stays far below a sample's worth of drift.
             lines.append(String(format: "#EXTINF:%.6f,", segment.duration))
             lines.append("#EXT-X-BYTERANGE:\(segment.size)@\(segment.offset)")
             lines.append(uri)

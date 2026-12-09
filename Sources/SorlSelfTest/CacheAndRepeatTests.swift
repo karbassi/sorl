@@ -15,10 +15,8 @@ import Testing
         cache.store(track("a", expiresIn: 6 * 3600), forKey: "a", now: now)
         #expect(cache.track(forKey: "a", now: now)?.id == "a")
         #expect(cache.track(forKey: "missing", now: now) == nil)
-        // Inside the safety margin counts as expired.
         #expect(cache.track(forKey: "a", now: now.addingTimeInterval(6 * 3600 - 5 * 60)) == nil)
         #expect(cache.contains("a", now: now.addingTimeInterval(3600)))
-        // No explicit expiry: default lifetime applies.
         cache.store(track("s", expiresIn: nil), forKey: "s", now: now)
         #expect(cache.contains("s", now: now.addingTimeInterval(30 * 60)))
         #expect(!cache.contains("s", now: now.addingTimeInterval(61 * 60)))

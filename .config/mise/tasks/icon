@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 #MISE description="Regenerate Resources/AppIcon.icns from docs/brand/sorl-icon-1024.png"
-# Packs the brand icon (docs/brand/sorl-icon-1024.png) into Resources/AppIcon.icns.
 set -euo pipefail
 
 SOURCE="docs/brand/sorl-icon-1024.png"

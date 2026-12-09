@@ -1,29 +1,20 @@
 import CloudKit
 import Foundation
 
-/// A keyboard shortcut's stored value, as the vendor KeyboardShortcuts package keeps it in UserDefaults:
-/// a JSON string when set, `false` when disabled.
-///
-/// Deliberately not `Equatable`: the vendor encodes JSON without sorted keys, so two equal shortcuts can
-/// have different strings. Compare with `same(_:_:as:)`, which decodes them.
 public enum ShortcutState: Sendable {
     case set(String)
     case disabled
 
-    /// The vendor's private UserDefaults prefix, hardcoded since SorlCore can't import it.
     public static func defaultsKey(_ rawValue: String) -> String {
         "KeyboardShortcuts_" + rawValue
     }
 
-    /// A String gives `.set`, the Bool `false` gives `.disabled`. Anything else (absent, `true`, a number)
-    /// gives nil, meaning leave the local value alone.
     public init?(storedValue: Any?) {
         guard let storedValue else { return nil }
         if let string = storedValue as? String {
             self = .set(string)
             return
         }
-        // `as? Bool` alone would also accept an NSNumber 0, so require a real CFBoolean.
         guard CFGetTypeID(storedValue as CFTypeRef) == CFBooleanGetTypeID(),
               let bool = storedValue as? Bool, !bool
         else { return nil }
@@ -37,8 +28,6 @@ public enum ShortcutState: Sendable {
         }
     }
 
-    /// Equal when both are disabled, or both are set and their JSON decodes to equal `S` values.
-    /// A `.set` that doesn't decode is never equal to anything.
     public static func same<S: Decodable & Equatable>(_ a: Self, _ b: Self, as type: S.Type) -> Bool {
         switch (a, b) {
         case (.disabled, .disabled):
@@ -55,7 +44,6 @@ public enum ShortcutState: Sendable {
     }
 }
 
-/// Sync decisions and the `Shortcut` record mapping. Pure: no network, no database, no UserDefaults.
 public enum ShortcutSync {
     public static let shortcutType = "Shortcut"
     public static let recordPrefix = "shortcut-"
@@ -64,8 +52,6 @@ public enum ShortcutSync {
         recordPrefix + rawValue
     }
 
-    /// Writes the shortcut into `base` (keeping its change tag) or into a new record in `SyncZone.id`.
-    /// `state`, `value` and `modifiedAt` go in `encryptedValues`.
     public static func record(name rawValue: String, state: ShortcutState, modifiedAt: Date, base: CKRecord?) -> CKRecord {
         let record = base ?? CKRecord(
             recordType: shortcutType,
@@ -83,8 +69,6 @@ public enum ShortcutSync {
         return record
     }
 
-    /// Nil when the record name lacks the prefix, `state` is missing or unknown, `"set"` has no `value`,
-    /// or `modifiedAt` is missing.
     public static func shortcut(from record: CKRecord) -> (name: String, state: ShortcutState, modifiedAt: Date)? {
         let recordName = record.recordID.recordName
         guard recordName.hasPrefix(recordPrefix) else { return nil }
@@ -107,26 +91,20 @@ public enum ShortcutSync {
         return (name, state, SyncDate.trunc(modifiedAt))
     }
 
-    /// True only when the local stamp is strictly newer; equal goes to the server. Shared by fetch-apply
-    /// and `serverRecordChanged` so both paths agree.
     public static func localWins(local: Date?, remote: Date) -> Bool {
         (local ?? .distantPast) > remote
     }
 
-    /// The stamp for a local change: strictly after `previous`, so two edits in the same second never tie.
     public static func nextStamp(previous: Date?, now: Date) -> Date {
         max(SyncDate.trunc(now), (previous ?? .distantPast) + 1)
     }
 
-    /// On first enable: a shortcut equal to its initial value gets `distantPast` (even over an existing
-    /// stamp), a customized unstamped one gets `now`, and a customized stamped one keeps its stamp.
     public static func firstEnableStamp(isInitial: Bool, existing: Date?, now: Date) -> Date {
         if isInitial { return .distantPast }
         return existing ?? SyncDate.trunc(now)
     }
 }
 
-/// `shortcutsModifiedAt`: when each shortcut last changed, keyed by `name.rawValue`.
 public struct ShortcutTimes: Equatable, Sendable {
     public var entries: [String: Date]
 
@@ -134,7 +112,6 @@ public struct ShortcutTimes: Equatable, Sendable {
         self.entries = entries
     }
 
-    /// A bad blob gives empty.
     public init(decoding data: Data) {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

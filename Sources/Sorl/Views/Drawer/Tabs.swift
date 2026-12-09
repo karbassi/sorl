@@ -1,7 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// Saved (G7): one flat list of videos, playlists and Mixes. Click plays now, + adds to Up next, × removes.
 struct SavedTab: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerEngine.self) private var engine
@@ -42,7 +41,6 @@ struct SavedTab: View {
     }
 }
 
-/// Recent (G8): what played, in date groups, with a progress bar on each thumbnail. Click resumes.
 struct RecentTab: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerEngine.self) private var engine
@@ -93,7 +91,6 @@ struct RecentTab: View {
                        hoverKey: entry.key)
     }
 
-    /// The thumbnail bar: the live position for what's playing, the saved one otherwise, full gray once finished.
     private func progress(_ item: RecentLink, current: Bool) -> ListRow.Progress? {
         if item.finished && !current { return .finished }
         if current, let duration = engine.duration, duration > 0 { return .position(engine.currentTime / duration) }
@@ -114,7 +111,6 @@ struct RecentTab: View {
     }
 }
 
-/// A Saved or Recent row's link, whatever it is.
 struct LibraryEntry {
     let url: URL
     let title: String
@@ -133,7 +129,6 @@ struct LibraryEntry {
     var link: MediaLink? { LinkParser.parse(url.absoluteString) }
     var key: String? { link?.cacheKey }
 
-    /// "Now playing": a video that is the current item.
     func isPlaying(in engine: PlayerEngine) -> Bool {
         guard kind == .video, let key, let current = engine.upNext.current?.cacheKey ?? engine.track?.id else { return false }
         return key == current
@@ -149,10 +144,7 @@ struct LibraryEntry {
     }
 }
 
-/// What a click or + does on a Saved or Recent row.
 enum LibraryActions {
-    /// A video plays now and the interrupted one moves to Played; Up next is kept. A playlist or Mix replaces Up next.
-    /// Recent resumes at the saved position, and a finished video starts over.
     static func play(_ entry: LibraryEntry, engine: PlayerEngine, toasts: ToastCenter, resume: Double? = nil, finished: Bool = false) {
         guard !entry.isPlaying(in: engine) else { return }
         if entry.kind == .video, let item = entry.queueItem {
@@ -170,7 +162,6 @@ enum LibraryActions {
         }
     }
 
-    /// + : adds the video, or every video of the playlist or Mix, to the end of Up next.
     static func add(_ entry: LibraryEntry, engine: PlayerEngine, toasts: ToastCenter) {
         engine.open(entry.url.absoluteString, mode: .addToEnd) { result in
             switch result {

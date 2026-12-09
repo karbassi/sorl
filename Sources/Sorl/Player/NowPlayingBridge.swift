@@ -2,7 +2,6 @@ import AppKit
 import MediaPlayer
 import SorlCore
 
-/// Publishes the current track to macOS (Control Center, Now Playing, AirPods) and routes media keys back to the engine.
 final class NowPlayingBridge {
     private let engine: PlayerEngine
     private let center = MPNowPlayingInfoCenter.default()
@@ -67,7 +66,6 @@ final class NowPlayingBridge {
             self?.engine.setRepeatMode(mode)
             return .success
         }
-        // Saved is a keep-for-later list, not a rating, so it maps to bookmark rather than like/dislike.
         commands.bookmarkCommand.localizedTitle = "Save"
         commands.bookmarkCommand.addTarget { [weak self] _ in
             guard let self, self.engine.track != nil else { return .noSuchContent }
@@ -76,7 +74,6 @@ final class NowPlayingBridge {
         }
     }
 
-    /// Re-arms itself after each change; only the properties read here trigger refreshes.
     private func observe() {
         withObservationTracking {
             _ = engine.track
@@ -112,7 +109,6 @@ final class NowPlayingBridge {
             MPNowPlayingInfoPropertyPlaybackRate: rate,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: engine.speed.rawValue,
         ]
-        // The subtitle line: in a DJ mix, the chapter (the song playing) rather than the channel.
         let subtitle = engine.chapter?.title ?? track.channel
         if let subtitle { info[MPMediaItemPropertyArtist] = subtitle }
         let duration = engine.duration.flatMap { $0 > 0 ? $0 : nil }
@@ -124,7 +120,6 @@ final class NowPlayingBridge {
             info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = position.index
             info[MPNowPlayingInfoPropertyPlaybackQueueCount] = position.count
         }
-        // Ties this info to the queue's current item, so the system keeps applying its updates once the queue is shared.
         if let id = upNext.current?.id.uuidString {
             info[MPNowPlayingInfoPropertyExternalContentIdentifier] = id
         }
@@ -138,7 +133,6 @@ final class NowPlayingBridge {
         } else {
             loadArtwork(for: track)
         }
-        // With a queue data source, the system reads the playing item's details from it, artwork and album included.
         queue.publish(upNext.current != nil ? .init(upNext: upNext, title: track.title, subtitle: subtitle, album: album,
                                                     duration: duration, artwork: currentArtwork,
                                                     elapsed: engine.livePosition,
@@ -167,7 +161,6 @@ final class NowPlayingBridge {
         Task { [weak self] in
             guard let image = await ArtworkLoader.shared.image(for: url) else { return }
             guard let self, self.engine.track?.id == track.id else { return }
-            // MediaPlayer calls this on its own queue: it must not inherit main-actor isolation.
             self.artwork = MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
             self.refresh()
         }

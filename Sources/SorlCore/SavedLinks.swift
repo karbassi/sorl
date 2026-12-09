@@ -6,10 +6,8 @@ public struct SavedLink: Codable, Equatable, Sendable, Identifiable {
     public let url: URL
     public var title: String
     public var savedAt: Date
-    /// Nil for entries saved before kinds were stored; `resolvedKind` infers it from the URL.
     public var kind: LinkKind?
     public var duration: Double?
-    /// Videos in a playlist or Mix.
     public var count: Int?
 
     public init(url: URL, title: String, savedAt: Date, kind: LinkKind? = nil, duration: Double? = nil, count: Int? = nil) {
@@ -25,7 +23,6 @@ public struct SavedLink: Codable, Equatable, Sendable, Identifiable {
     public var trailingText: String? { LibraryTrailing.text(kind: resolvedKind, duration: duration, count: count) }
 }
 
-/// Links the user chose to keep, newest first. Unlike recents these never expire; only the user removes them.
 public struct SavedLinksStore: Equatable, Sendable {
     public static let limit = 500
     public private(set) var items: [SavedLink]
@@ -50,9 +47,6 @@ public struct SavedLinksStore: Equatable, Sendable {
         items.contains { $0.url == url }
     }
 
-    /// Saves (or re-saves, with a fresh title) a link, stamped `date` cut to whole seconds and placed in `savedAt`
-    /// order: a plain save lands at the top, while an Undo with the original date lands where other Macs put it.
-    /// On a same-second tie the newer save goes first.
     public mutating func save(url: URL, title: String, kind: LinkKind? = nil, duration: Double? = nil, count: Int? = nil,
                               date: Date = Date()) {
         let savedAt = SyncDate.trunc(date)
@@ -66,7 +60,6 @@ public struct SavedLinksStore: Equatable, Sendable {
         items.removeAll { $0.url == url }
     }
 
-    /// Saves the link when it is not saved yet, removes it otherwise. Returns whether it is saved afterwards.
     @discardableResult
     public mutating func toggle(url: URL, title: String, kind: LinkKind? = nil, duration: Double? = nil, count: Int? = nil,
                                 date: Date = Date()) -> Bool {
@@ -78,12 +71,6 @@ public struct SavedLinksStore: Equatable, Sendable {
         return true
     }
 
-    // MARK: Sync
-
-    /// What changed between two snapshots of the store, for upload. An upsert is a link that is new in `new` or whose
-    /// title, kind, duration, count or (whole-second) `savedAt` differs. A delete is a link missing from `new`, except
-    /// cap evictions: when `new` is full, a missing link no newer than its oldest item fell off the end, and other
-    /// Macs may still keep it.
     public static func changes(from old: Self, to new: Self) -> (upserts: [SavedLink], deletes: [URL]) {
         let oldByURL = Dictionary(old.items.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
         let upserts = new.items.filter { link in
@@ -105,15 +92,10 @@ public struct SavedLinksStore: Equatable, Sendable {
             && SyncDate.trunc(a.savedAt) == SyncDate.trunc(b.savedAt)
     }
 
-    /// Record name (under `key`) to URL for every local link, built once per sync event so deletes need no hashing
-    /// per lookup.
     public func recordNameMap(key: SymmetricKey) -> [String: URL] {
         Dictionary(items.map { (SyncRecords.savedRecordName(for: $0.url, key: key), $0.url) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Applies a link fetched from iCloud. Returns false when the local copy is strictly newer (whole seconds), so the
-    /// caller re-queues a save; otherwise the link replaces or joins the list in `savedAt` order, then the cap applies.
-    /// With a pending local delete the store is left alone and true is returned: the removal wins on the server.
     @discardableResult
     public mutating func applyRemote(_ link: SavedLink, hasPendingDelete: Bool = false) -> Bool {
         if hasPendingDelete { return true }
@@ -127,8 +109,6 @@ public struct SavedLinksStore: Equatable, Sendable {
         return true
     }
 
-    /// Removes the link a deleted record named, via `recordNameMap(key:)`. Unknown names are ignored, and so is the delete
-    /// when a local save of that link is still pending, so the re-save wins.
     public mutating func applyRemoteDelete(recordName: String, map: [String: URL], hasPendingSave: Bool = false) {
         guard !hasPendingSave, let url = map[recordName] else { return }
         remove(url)

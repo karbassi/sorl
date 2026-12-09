@@ -7,11 +7,6 @@ import Observation
 import OSLog
 import SorlCore
 
-/// Syncs Saved and the keyboard shortcuts through the user's private CloudKit database with `CKSyncEngine`.
-///
-/// Without the CloudKit entitlement (ad-hoc builds) nothing here creates a CloudKit object other than `CKRecord`,
-/// and with sync off no `CKContainer` is ever created. All local sync state lives in `UserDefaults.standard` and
-/// one file in Application Support, never in AppSettings' swappable demo defaults.
 @MainActor
 @Observable
 final class CloudSync {
@@ -27,10 +22,8 @@ final class CloudSync {
 
     private(set) var status: Status
 
-    /// The single source of truth for the Settings switch.
     var isEnabled: Bool { settings.syncEnabled }
 
-    /// Set while a fetched shortcut is being written, so the change notification isn't treated as a local edit.
     @ObservationIgnored private(set) var applyingShortcut = false
 
     private enum Keys {
@@ -41,19 +34,13 @@ final class CloudSync {
         static let pollToken = "cloudSyncPollToken"
     }
 
-    /// The account's sync key, which names Saved records. Until it is `.ready`, local changes are only journaled and
-    /// the engine is given nothing but the zone and the `sync-key` record.
     private enum KeyState {
-        /// Not known yet; the first-sync ordering (`establishKey`) hasn't run or must run again.
         case unknown
-        /// Fetching iCloud to see whether another Mac already made a key.
         case fetching
-        /// None was found: this key is being uploaded, and becomes ready once iCloud confirms it.
         case creating(SymmetricKey)
         case ready(SymmetricKey)
     }
 
-    /// A synced item, independent of the key. The journal stores `saved:<url>` and `shortcut-<name>`.
     private enum SyncItem: Hashable {
         case saved(URL)
         case shortcut(String)
@@ -109,32 +96,22 @@ final class CloudSync {
     @ObservationIgnored private let log = Logger(subsystem: "com.karbassi.sorl", category: "sync")
     @ObservationIgnored private var container: CKContainer?
     @ObservationIgnored private var engine: CKSyncEngine? { didSet { updatePollTimer() } }
-    /// Signed out: the engine stays alive only to report account changes; every other event is ignored.
     @ObservationIgnored private var isListening = false { didSet { updatePollTimer() } }
     @ObservationIgnored private var isStarting = false
-    /// The last `start()` couldn't determine the account; the next `fetchNow`/`syncNow` retries it.
     @ObservationIgnored private var needsStart = false
     @ObservationIgnored private var lastFetchRequest: Date?
-    /// The worst problem seen since the last will-fetch/will-send, reported when the cycle ends.
     @ObservationIgnored private var cycleProblem: Problem?
-    /// `cloudSyncDirty`: items (`saved:<url>`, `shortcut-<name>`) with a change not yet confirmed by the server.
     @ObservationIgnored private var journal: Set<String>
-    /// Record name → journal entry under the current key; built on first use, dropped when the key changes.
     @ObservationIgnored private var journalIndexCache: [String: String]?
     @ObservationIgnored private var times: ShortcutTimes
-    /// Last-known system fields by record name; loaded from disk on first use.
     @ObservationIgnored private var loadedFields: [String: Data]?
     @ObservationIgnored private var fieldsDirty = false
     @ObservationIgnored private var saveFieldsTask: Task<Void, Never>?
     @ObservationIgnored private var mapCache: (store: SavedLinksStore, map: [String: URL])?
     @ObservationIgnored private var keyState = KeyState.unknown { didSet { updatePollTimer() } }
-    /// The iCloud user record name: the Keychain account the key is stored under.
     @ObservationIgnored private var keyUser: String?
-    /// Saved deletions fetched before the key was known; mapped once it is adopted, dropped if a new key is made.
     @ObservationIgnored private var deferredDeletes: [String] = []
-    /// The background poll (see `SyncPoll`). Exists only while sync can run and the Mac is awake and unlocked.
     @ObservationIgnored private var pollTimer: Timer?
-    /// When a fetch last finished without error; the poll waits a full interval after it.
     @ObservationIgnored private var lastFetchSuccess: Date?
     @ObservationIgnored private var isAsleep = false
     @ObservationIgnored private var isScreenLocked = false
@@ -144,7 +121,6 @@ final class CloudSync {
         self.settings = settings
         status = ICloudEntitlement.hasCloudKit ? .off : .unavailable
         let stored = UserDefaults.standard.stringArray(forKey: Keys.dirty) ?? []
-        // Entries from before the sync key (`saved-<hash>`) can't be mapped back to a link; drop them.
         let valid = stored.filter { SyncItem(journalEntry: $0) != nil }
         journal = Set(valid)
         times = ShortcutTimes(decoding: UserDefaults.standard.data(forKey: Keys.times) ?? Data())
@@ -152,10 +128,6 @@ final class CloudSync {
         observeSleepAndLock()
     }
 
-    // MARK: Enable, launch and disable
-
-    /// At launch when sync is on: engine from the saved state, account check, re-queue the journal, fetch.
-    /// Also how a signed-out engine resumes after the same user signs back in.
     func start() async {
         guard settings.syncEnabled, !settings.isDemo else { return }
         guard ICloudEntitlement.hasCloudKit else { status = .unavailable; return }
@@ -167,8 +139,6 @@ final class CloudSync {
         guard await accountAvailable(for: engine), await resolveUser(for: engine) else { isStarting = false; return }
         isStarting = false
         keyState = .unknown
-        // Turned on while signed out: the zone was never queued, and this is the first sync, so ask iCloud for
-        // the key even if the Keychain has one from an earlier enable.
         guard hadState, let user = keyUser, let key = SyncKeyStore.read(user: user) else {
             engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncZone.id))])
             await establishKey(engine)
@@ -181,8 +151,6 @@ final class CloudSync {
         await fetch(engine)
     }
 
-    /// The Settings switch. Turning on merges this Mac's Saved and shortcuts with iCloud; turning off keeps local
-    /// and cloud data and forgets the sync state.
     func setEnabled(_ enabled: Bool) async {
         guard !settings.isDemo else { return }
         guard enabled else {
@@ -194,11 +162,8 @@ final class CloudSync {
         guard ICloudEntitlement.hasCloudKit else { status = .unavailable; return }
         guard !settings.syncEnabled, !isStarting else { return }
         settings.syncEnabled = true
-        // Launch registers only when sync was already on; without this, pushes wait for the next relaunch.
         NSApp.registerForRemoteNotifications()
         stampShortcutsForFirstEnable()
-        // Everything goes in the journal now; it is queued once the key is known. If the account isn't available
-        // yet, the same-user sign-in path picks it up from the journal.
         addToJournal(allLocalItems().map(\.journalEntry))
         isStarting = true
         let engine = await replaceEngine()
@@ -209,7 +174,6 @@ final class CloudSync {
         await establishKey(engine)
     }
 
-    /// Cancels the engine and drops it; late callbacks from it are ignored. Keeps `syncEnabled` and all saved state.
     func stop() async {
         isListening = false
         guard let old = engine else { flush(); return }
@@ -218,7 +182,6 @@ final class CloudSync {
         flush()
     }
 
-    /// Writes the system-fields file now (quit).
     func flush() {
         saveFieldsTask?.cancel()
         saveFieldsTask = nil
@@ -234,7 +197,6 @@ final class CloudSync {
         }
     }
 
-    /// Fetch when the panel opens, at most once a minute.
     func fetchNow() {
         guard canRun else { return }
         if let last = lastFetchRequest, Date().timeIntervalSince(last) < Self.fetchThrottle { return }
@@ -242,7 +204,6 @@ final class CloudSync {
         Task { await self.run(send: false) }
     }
 
-    /// `sorl://sync`: send, then fetch.
     func syncNow() {
         guard canRun else { return }
         lastFetchRequest = Date()
@@ -259,7 +220,6 @@ final class CloudSync {
             return
         }
         if case .unknown = keyState {
-            // The first-sync ordering didn't finish (offline, say): fetch first again.
             await establishKey(engine)
             return
         }
@@ -284,11 +244,6 @@ final class CloudSync {
         await pollZone(engine)
     }
 
-    /// `CKSyncEngine.fetchChanges` only fetches zones the engine has already marked as changed, and only a push (or
-    /// the app becoming active) marks them: without one, an explicit fetch logs "no zone IDs needing to be fetched"
-    /// and runs no operation, any scope included. Pushes in the Development environment were seen to arrive minutes
-    /// late or not at all. So an explicit fetch also reads the zone's changes directly, with a change token of its
-    /// own, and hands them to the same handler as the engine's. Applying a change twice is harmless.
     private func pollZone(_ engine: CKSyncEngine) async {
         var token = pollToken()
         var retried = false
@@ -302,7 +257,6 @@ final class CloudSync {
                 token = nil
                 continue
             } catch let error as CKError where error.code == .zoneNotFound {
-                // The engine's database fetch reports the zone's deletion and handles it.
                 savePollToken(nil)
                 return
             } catch {
@@ -338,7 +292,6 @@ final class CloudSync {
         let defaults = UserDefaults.standard
         [Keys.state, Keys.dirty, Keys.user, Keys.pollToken].forEach(defaults.removeObject(forKey:))
         journal = []
-        // The Keychain key stays: it is the account's, and is used again if the same account turns sync back on.
         keyState = .unknown
         keyUser = nil
         deferredDeletes = []
@@ -353,11 +306,6 @@ final class CloudSync {
         cycleProblem = nil
     }
 
-    // MARK: Background poll
-
-    /// Pushes can be minutes late or never arrive, so while sync can run a timer fetches every `SyncPoll.interval`.
-    /// It is created and dropped as the engine, the key, sleep and the screen lock change; with sync off it never
-    /// exists. A successful fetch from any trigger starts the wait over.
     private var shouldPoll: Bool {
         SyncPoll.shouldRun(SyncPoll.Conditions(
             syncEnabled: settings.syncEnabled, isDemo: settings.isDemo,
@@ -398,7 +346,6 @@ final class CloudSync {
             return
         }
         log.notice("poll timer fired")
-        // A failed fetch leaves this full-interval retry in place; a successful one restarts it from now.
         schedulePoll(after: SyncPoll.interval)
         fetchNow()
     }
@@ -426,9 +373,6 @@ final class CloudSync {
         observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.isScreenLocked = false }
     }
 
-    // MARK: Container and engine
-
-    /// The single place a `CKContainer` is created. Callers have checked `ICloudEntitlement.hasCloudKit`.
     private func cloudContainer() -> CKContainer {
         if let container { return container }
         log.notice("creating CKContainer")
@@ -453,7 +397,6 @@ final class CloudSync {
         return created
     }
 
-    /// True when the account can sync. Otherwise sets the status and, when signed out, leaves the engine listening.
     private func accountAvailable(for engine: CKSyncEngine) async -> Bool {
         let accountStatus: CKAccountStatus
         do {
@@ -484,9 +427,6 @@ final class CloudSync {
         }
     }
 
-    /// Looks up the signed-in iCloud user, the Keychain account the key is stored under. If the lookup fails the
-    /// last known user is used. A different user than the one sync last ran with means the account was switched
-    /// while Sorl wasn't running: that turns sync off, as an account change does.
     private func resolveUser(for engine: CKSyncEngine) async -> Bool {
         let previous = UserDefaults.standard.string(forKey: Keys.user)
         let user: String
@@ -514,17 +454,11 @@ final class CloudSync {
         return true
     }
 
-    // MARK: Sync key
-
     private var readyKey: SymmetricKey? {
         if case .ready(let key) = keyState { return key }
         return nil
     }
 
-    /// The first-sync ordering. Fetches first; a `SyncKey` that arrives is adopted in `handleFetched`. If none does,
-    /// the record is also looked up directly, since an engine with a saved change token won't fetch it again. Only
-    /// when iCloud has none is a key made, and then only the zone and `sync-key` are sent until iCloud confirms it.
-    /// A failure leaves the state `.unknown`, so the next `fetchNow` or `sorl://sync` runs this again.
     private func establishKey(_ engine: CKSyncEngine) async {
         guard engine === self.engine, !isListening, case .unknown = keyState else { return }
         keyState = .fetching
@@ -564,11 +498,8 @@ final class CloudSync {
         report(error, from: engine)
     }
 
-    /// iCloud has no key: make one and send only the zone and `sync-key`. Everything else stays in the journal
-    /// until `sentRecordZoneChanges` confirms the key, so nothing is ever named with a key that loses a race.
     private func createKey(_ engine: CKSyncEngine) {
         keyState = .creating(SymmetricKey(size: .bits256))
-        // Deletions fetched so far, and fields cached so far, were named with no key this Mac will use.
         deferredDeletes = []
         fields = fields.filter { !$0.key.hasPrefix(Self.savedPrefix) }
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncZone.id))])
@@ -580,8 +511,6 @@ final class CloudSync {
         engine.state.add(pendingRecordZoneChanges: [.saveRecord(Self.syncKeyID)])
     }
 
-    /// Adopts the key in a `SyncKey` record from iCloud (fetched, looked up, or the server copy in a conflict): the
-    /// server's key always wins. Nothing happens when it is the key already in use.
     private func adoptKey(from record: CKRecord, engine: CKSyncEngine) {
         cacheSystemFields(record)
         guard let key = SyncRecords.syncKey(from: record) else {
@@ -601,18 +530,12 @@ final class CloudSync {
         case .unknown, .fetching:
             break
         }
-        // A key of ours that was still being created lost the race: drop its pending save.
         engine.state.remove(pendingRecordZoneChanges: [.saveRecord(Self.syncKeyID)])
         becomeReady(key, engine: engine, dropSavedFields: wasReady)
         log.notice("sync key adopted from iCloud")
         if lostRace { Task { await self.restartFromScratch(engine) } }
     }
 
-    /// After losing the key race, this engine's change tokens predate the zone, which it then saved itself while
-    /// another Mac was filling it. Such an engine was seen to stop fetching the zone: later changes from other Macs
-    /// never arrived, while an engine started with no state fetched them. So the losing Mac starts over, like a
-    /// first sync with the key known: no saved state, a full fetch, and the journal (every local item, after
-    /// `becomeReady`) re-queued. Scheduled after the event, since replacing the engine awaits its operations.
     private func restartFromScratch(_ old: CKSyncEngine) async {
         guard old === engine, !isListening, readyKey != nil else { return }
         UserDefaults.standard.removeObject(forKey: Keys.state)
@@ -623,10 +546,6 @@ final class CloudSync {
         await fetch(engine)
     }
 
-    /// The key is known and agreed with iCloud. Stores it, then re-derives every pending record change from the
-    /// journal under the new names, with every local item added to it: nothing in iCloud was named with this key
-    /// by this Mac yet. Fetched deletions held back while the key was unknown are applied first, so a link still
-    /// journaled here wins, as with any pending save.
     private func becomeReady(_ key: SymmetricKey, engine: CKSyncEngine, dropSavedFields: Bool) {
         keyState = .ready(key)
         if let keyUser { SyncKeyStore.write(key, user: keyUser) }
@@ -655,14 +574,11 @@ final class CloudSync {
         }
     }
 
-    /// Record names depend on the key: anything cached by name is rebuilt.
     private func keyChanged() {
         journalIndexCache = nil
         mapCache = nil
     }
 
-    /// The zone, and the `SyncKey` in it, is gone but sync stays on: drop the key and redo the first-sync ordering.
-    /// Every local item goes back in the journal, to be uploaded under whichever key wins. Local data is untouched.
     private func zoneLost(_ engine: CKSyncEngine) {
         log.notice("zone deleted; re-creating it")
         savePollToken(nil)
@@ -673,24 +589,18 @@ final class CloudSync {
         engine.state.remove(pendingRecordZoneChanges: engine.state.pendingRecordZoneChanges)
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncZone.id))])
         addToJournal(allLocalItems().map(\.journalEntry))
-        // A first-sync ordering already fetching carries on: its lookup will find the new zone's key, or none.
         if case .fetching = keyState { return }
         keyState = .unknown
         keyChanged()
         Task { await self.establishKey(engine) }
     }
 
-    // MARK: Local changes
-
-    /// Called by AppSettings with each local change to Saved.
     func savedDidChange(old: SavedLinksStore, new: SavedLinksStore) {
         guard settings.syncEnabled, !settings.isDemo, ICloudEntitlement.hasCloudKit else { return }
         let diff = SavedLinksStore.changes(from: old, to: new)
         queue(diff.upserts.map { .save(.saved($0.url)) } + diff.deletes.map { .delete(.saved($0)) })
     }
 
-    /// Called for every local shortcut change. Stamps it even while sync is off, so a later first enable knows it
-    /// was customized.
     func shortcutDidChange(_ name: KeyboardShortcuts.Name) {
         guard !applyingShortcut else { return }
         times[name.rawValue] = ShortcutSync.nextStamp(previous: times[name.rawValue], now: Date())
@@ -699,9 +609,6 @@ final class CloudSync {
         queue([.save(.shortcut(name.rawValue))])
     }
 
-    /// The only way a pending change is added: journals the item synchronously, then, once the key is ready, drops
-    /// any pending save or delete for the same record and adds this one. While signed out, before an engine
-    /// exists, or while the key is unknown, only the journal is written; `becomeReady` queues it later.
     private func queue(_ changes: [ItemChange]) {
         guard !changes.isEmpty else { return }
         addToJournal(changes.map(\.item.journalEntry))
@@ -720,7 +627,6 @@ final class CloudSync {
         engine.state.add(pendingRecordZoneChanges: pending)
     }
 
-    /// Each journal entry as a save if the item exists locally, otherwise a delete. Shortcuts always exist.
     private func requeueJournal() {
         let local = Set(settings.saved.items.map(\.url.absoluteString))
         let changes: [ItemChange] = journal.sorted().compactMap { entry in
@@ -735,7 +641,6 @@ final class CloudSync {
         settings.saved.items.map { .saved($0.url) } + Hotkeys.all.map { .shortcut($0.rawValue) }
     }
 
-    /// First enable only: a shortcut showing its initial value must lose to a customization already in iCloud.
     private func stampShortcutsForFirstEnable() {
         let now = Date()
         for name in Hotkeys.all {
@@ -745,7 +650,6 @@ final class CloudSync {
         saveTimes()
     }
 
-    /// Absent or unreadable counts as initial (nothing customized to protect); disabled never does.
     private func isInitial(_ state: ShortcutState?, for name: KeyboardShortcuts.Name) -> Bool {
         guard let state else { return true }
         switch state {
@@ -756,8 +660,6 @@ final class CloudSync {
             return shortcut == name.initialShortcut
         }
     }
-
-    // MARK: Events
 
     private func handle(_ event: CKSyncEngine.Event, from syncEngine: CKSyncEngine) {
         guard syncEngine === engine else { return }
@@ -806,7 +708,6 @@ final class CloudSync {
             if previous == nil || previous == currentUser.recordName {
                 UserDefaults.standard.set(currentUser.recordName, forKey: Keys.user)
                 log.notice("account signed in")
-                // Same user back while listening: a fresh engine from the kept state, journal re-queued, fetch.
                 if isListening { Task { await self.start() } }
             } else {
                 log.notice("account changed; turning sync off")
@@ -817,7 +718,6 @@ final class CloudSync {
                 }
             }
         case .signOut:
-            // The engine reset itself; keep everything on disk and wait for the same user.
             log.notice("account signed out; listening")
             isListening = true
             status = .signedOut
@@ -837,10 +737,8 @@ final class CloudSync {
         for deletion in changes.deletions where deletion.zoneID == SyncZone.id {
             switch deletion.reason {
             case .purged:
-                // The user deleted Sorl's iCloud data in System Settings: respect it, don't re-upload.
                 log.notice("zone purged; turning sync off")
                 isListening = true
-                // The zone and its SyncKey are gone: so is this Mac's copy of the key.
                 if let keyUser { SyncKeyStore.delete(user: keyUser) }
                 Task {
                     await self.disable()
@@ -855,12 +753,8 @@ final class CloudSync {
         }
     }
 
-    /// While the key is unknown, fetched Saved and Shortcut modifications are applied anyway (they carry their
-    /// data, and a re-queue only journals), with pending changes read from the journal. Saved deletions name a
-    /// record by its keyed hash, so they wait in `deferredDeletes` until the key is adopted.
     private func handleFetched(records: [CKRecord], deletions: [(name: String, type: CKRecord.RecordType)],
                                engine: CKSyncEngine) {
-        // The key first: the rest of this batch may need it.
         for record in records where record.recordType == SyncRecords.syncKeyType {
             adoptKey(from: record, engine: engine)
         }
@@ -868,7 +762,6 @@ final class CloudSync {
         let (pendingSaves, pendingDeletes) = Self.pendingNames(engine)
         let local = Set(settings.saved.items.map(\.url.absoluteString))
         let journal = journal
-        // Once the key is ready the engine's pending changes say what is pending; before that, only the journal.
         func hasPendingSave(_ item: SyncItem, _ id: CKRecord.ID) -> Bool {
             if key != nil { return pendingSaves.contains(id.recordName) }
             guard journal.contains(item.journalEntry) else { return false }
@@ -900,7 +793,6 @@ final class CloudSync {
                 guard let remote = ShortcutSync.shortcut(from: record),
                       let name = Hotkeys.all.first(where: { $0.rawValue == remote.name })
                 else { continue }
-                // A pending local save is sent and settled by serverRecordChanged.
                 if hasPendingSave(.shortcut(remote.name), record.recordID) { continue }
                 if ShortcutSync.localWins(local: times[remote.name], remote: remote.modifiedAt) {
                     requeue.append(.shortcut(remote.name))
@@ -923,7 +815,7 @@ final class CloudSync {
             settings.applyRemoteSaved { store in
                 for (link, id) in links {
                     let applied = store.applyRemote(link, hasPendingDelete: hasPendingDelete(.saved(link.url), id))
-                    if !applied { requeue.append(.saved(link.url)) } // local strictly newer
+                    if !applied { requeue.append(.saved(link.url)) }
                 }
                 for name in deletesNow {
                     store.applyRemoteDelete(recordName: name, map: map, hasPendingSave: pendingSaves.contains(name))
@@ -937,7 +829,6 @@ final class CloudSync {
         for record in sent.savedRecords {
             cacheSystemFields(record)
             if record.recordID.recordName == SyncRecords.syncKeyRecordName {
-                // Our new key is in iCloud: it is the account's key now, and the held-back changes can go.
                 if case .creating(let key) = keyState {
                     becomeReady(key, engine: engine, dropSavedFields: false)
                     log.notice("sync key created")
@@ -952,7 +843,6 @@ final class CloudSync {
         }
         for (id, error) in sent.failedRecordDeletes {
             if error.code == .unknownItem {
-                // Already gone on the server: that's the outcome we wanted.
                 dropSystemFields(id.recordName)
                 prune(id, engine: engine)
             } else {
@@ -966,7 +856,6 @@ final class CloudSync {
             let isKey = id.recordName == SyncRecords.syncKeyRecordName
             switch failure.error.code {
             case .serverRecordChanged where isKey:
-                // Two Macs raced to create the key, or it changed: the server's key wins.
                 guard let server = failure.error.serverRecord else {
                     log.error("conflict on \(id.recordName, privacy: .public) without a server record")
                     continue
@@ -975,7 +864,6 @@ final class CloudSync {
             case .serverRecordChanged:
                 resolveConflict(failure.error, id: id, engine: engine)
             case .unknownItem:
-                // Deleted on the server since we last saw it: upload again as a new record.
                 dropSystemFields(id.recordName)
                 if isKey {
                     queueSyncKeySave(engine)
@@ -983,7 +871,6 @@ final class CloudSync {
                     queue([.save(item)])
                 }
             case .zoneNotFound where readyKey != nil:
-                // The zone, and the key in it, is gone: redo the first-sync ordering.
                 lostZone = true
             case .zoneNotFound:
                 engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: id.zoneID))])
@@ -991,7 +878,6 @@ final class CloudSync {
                 if isKey { queueSyncKeySave(engine) }
             case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited,
                  .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled:
-                // The engine retries these itself.
                 log.info("saving \(id.recordName, privacy: .public) will retry: \(Self.describe(failure.error, isKey: isKey), privacy: .public)")
                 noteProblem(failure.error)
             default:
@@ -1002,8 +888,6 @@ final class CloudSync {
         if lostZone { zoneLost(engine) }
     }
 
-    /// Local strictly newer re-queues the save (now carrying the server's change tag); otherwise, equal included,
-    /// the server copy is applied locally.
     private func resolveConflict(_ error: CKError, id: CKRecord.ID, engine: CKSyncEngine) {
         guard let server = error.serverRecord else {
             log.error("conflict on \(id.recordName, privacy: .public) without a server record")
@@ -1066,7 +950,6 @@ final class CloudSync {
         cycleProblem = Self.problem(for: error)
     }
 
-    /// Only the mapped case reaches the UI; the raw error is logged by the caller.
     static func problem(for error: Error) -> Problem {
         guard let error = error as? CKError else { return .other }
         switch error.code {
@@ -1077,22 +960,17 @@ final class CloudSync {
         }
     }
 
-    // MARK: Batches
-
     private func pendingChanges(in scope: CKSyncEngine.SendChangesOptions.Scope,
                                 for syncEngine: CKSyncEngine) -> [CKSyncEngine.PendingRecordZoneChange] {
         guard syncEngine === engine, !isListening else { return [] }
         let changes = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
         guard readyKey == nil else { return changes }
-        // Until the key is ready only `sync-key` goes out (the zone is a database change, sent first anyway).
         return changes.filter {
             if case .saveRecord(let id) = $0 { return id.recordName == SyncRecords.syncKeyRecordName }
             return false
         }
     }
 
-    /// The record to send, built from the current local item on top of the last-known system fields. When the item
-    /// is gone, its pending save and journal entry are dropped so the engine stops asking.
     private func recordToSave(_ id: CKRecord.ID, for syncEngine: CKSyncEngine) -> CKRecord? {
         guard syncEngine === engine, !isListening else { return nil }
         let name = id.recordName
@@ -1108,7 +986,6 @@ final class CloudSync {
             log.notice("saving record \(name, privacy: .public)")
             return SyncRecords.syncKeyRecord(key: key, base: baseRecord(name))
         }
-        // Held back until the key is ready; `pendingChanges` doesn't offer these before then.
         guard let key = readyKey else { return nil }
         guard let record = localRecord(named: name, key: key) else {
             syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(id)])
@@ -1134,7 +1011,6 @@ final class CloudSync {
         return nil
     }
 
-    /// Record name → URL for the local items under `key`, the current key. `keyChanged` drops the cache.
     private func savedRecordNameMap(_ key: SymmetricKey) -> [String: URL] {
         if let mapCache, mapCache.store == settings.saved { return mapCache.map }
         let map = settings.saved.recordNameMap(key: key)
@@ -1142,8 +1018,6 @@ final class CloudSync {
         return map
     }
 
-    /// The local item a record name stands for, under the current key: a shortcut by its name, a link through
-    /// the local items, or a journaled link that is gone locally.
     private func item(for id: CKRecord.ID) -> SyncItem? {
         let name = id.recordName
         if name.hasPrefix(ShortcutSync.recordPrefix) { return .shortcut(String(name.dropFirst(ShortcutSync.recordPrefix.count))) }
@@ -1151,8 +1025,6 @@ final class CloudSync {
         if let url = savedRecordNameMap(key)[name] { return .saved(url) }
         return journalIndex(key)[name].flatMap(SyncItem.init(journalEntry:))
     }
-
-    // MARK: Journal
 
     private func addToJournal(_ entries: [String]) {
         var added = false
@@ -1171,7 +1043,6 @@ final class CloudSync {
         saveJournal()
     }
 
-    /// Record name → journal entry under `key`, the current key; kept up to date by add and remove.
     private func journalIndex(_ key: SymmetricKey) -> [String: String] {
         if let journalIndexCache { return journalIndexCache }
         var index: [String: String] = [:]
@@ -1183,7 +1054,6 @@ final class CloudSync {
         return index
     }
 
-    /// A final outcome for `id`: drop it from the journal unless a newer change for it is still pending.
     private func prune(_ id: CKRecord.ID, engine: CKSyncEngine) {
         guard let key = readyKey, let entry = journalIndex(key)[id.recordName] else { return }
         let stillPending = engine.state.pendingRecordZoneChanges.contains { Self.recordID(of: $0)?.recordName == id.recordName }
@@ -1194,8 +1064,6 @@ final class CloudSync {
     private func saveJournal() {
         UserDefaults.standard.set(journal.sorted(), forKey: Keys.dirty)
     }
-
-    // MARK: Persistence
 
     private func savedState() -> CKSyncEngine.State.Serialization? {
         guard let data = UserDefaults.standard.data(forKey: Keys.state) else { return nil }
@@ -1268,13 +1136,10 @@ final class CloudSync {
         }
     }
 
-    // MARK: Helpers
-
     private static func recordID(_ name: String) -> CKRecord.ID {
         CKRecord.ID(recordName: name, zoneID: SyncZone.id)
     }
 
-    /// No such record or zone, possibly wrapped in a partial failure.
     private static func isMissing(_ error: CKError) -> Bool {
         if error.code == .unknownItem || error.code == .zoneNotFound { return true }
         guard error.code == .partialFailure, let inner = error.partialErrorsByItemID?.values, !inner.isEmpty else { return false }
@@ -1285,8 +1150,6 @@ final class CloudSync {
         a.withUnsafeBytes { Data($0) } == b.withUnsafeBytes { Data($0) }
     }
 
-    /// A failed save as text for the log. For `sync-key` only the code: the error's description can carry the
-    /// client or server record, and with it the key.
     private static func describe(_ error: CKError, isKey: Bool) -> String {
         isKey ? "CKError \(error.code.rawValue)" : String(describing: error)
     }
@@ -1314,8 +1177,6 @@ final class CloudSync {
         try? JSONDecoder().decode(KeyboardShortcuts.Shortcut.self, from: Data(json.utf8))
     }
 }
-
-// MARK: - CKSyncEngineDelegate
 
 extension CloudSync: CKSyncEngineDelegate {
     nonisolated func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {

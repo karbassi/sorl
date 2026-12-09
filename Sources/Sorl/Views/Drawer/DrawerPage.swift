@@ -1,8 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// The drawer: the mini player pinned on top, then a white surface holding the grabber (click to close), the tabs,
-/// the tab's section header and its scrolling list.
 struct DrawerPage: View {
     @Environment(PanelState.self) private var state
     @Environment(ToastCenter.self) private var toasts
@@ -21,7 +19,6 @@ struct DrawerPage: View {
             .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(DrawerSurface())
-            // Toasts sit just above the bottom pin: Up next's paste field, else the drawer's edge.
             .toasts(toasts, bottomInset: state.tab == .upNext ? 62 : 16)
         }
     }
@@ -35,7 +32,6 @@ struct DrawerPage: View {
     }
 }
 
-/// White, 16pt top corners, a hairline and a soft shadow upward.
 struct DrawerSurface: View {
     var body: some View {
         UnevenRoundedRectangle(topLeadingRadius: PanelStyle.drawerRadius, topTrailingRadius: PanelStyle.drawerRadius)
@@ -45,7 +41,6 @@ struct DrawerSurface: View {
     }
 }
 
-/// The 36×5 grabber; the whole 60×16 strip is the button.
 struct Grabber: View {
     let label: String
     let action: () -> Void
@@ -64,7 +59,6 @@ struct Grabber: View {
     }
 }
 
-/// The pinned mini player: 40pt artwork, title, "15:23 of 2:31:24", a 36pt play/pause and next.
 struct MiniPlayerHeader: View {
     @Environment(PlayerEngine.self) private var engine
 
@@ -99,7 +93,6 @@ struct MiniPlayerHeader: View {
     }
 }
 
-/// The blue play/pause circle (52pt in the player, 36pt in the mini player).
 struct PlayPauseButton: View {
     @Environment(PlayerEngine.self) private var engine
     let diameter: CGFloat
@@ -121,7 +114,6 @@ struct PlayPauseButton: View {
     }
 }
 
-/// The segmented control: Up next / Saved / Recent.
 struct DrawerTabs: View {
     @Environment(PanelState.self) private var state
     @Namespace private var thumb
@@ -160,13 +152,10 @@ struct DrawerTabs: View {
     }
 }
 
-/// A tab's header row: a bold label with a gray count, or a plain hint, and up to two text buttons on the right.
-/// The label truncates before the buttons do.
 struct SectionHeader<Trailing: View>: View {
     var label: String?
     var detail: String?
     var hint: String?
-    /// False inside a scrolling list, which already insets its content.
     var inset = true
     @ViewBuilder var trailing: () -> Trailing
 

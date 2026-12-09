@@ -14,7 +14,6 @@ import Testing
               streamExtension: "m4a", expiresAt: now, extractor: "youtube")
     }
 
-    /// Writes `size` bytes as a finished download and commits it.
     @discardableResult
     func add(_ key: String, size: Int, to cache: AudioCache, at date: Date) throws -> URL {
         let part = try cache.preparePartFile(forKey: key)
@@ -29,7 +28,7 @@ import Testing
         let file = try add("abc", size: 100, to: cache, at: now)
         let hit = try #require(cache.entry(forKey: "abc"))
         #expect(hit.file == file)
-        #expect(hit.track == track("abc"))   // the sidecar keeps the whole Track, chapters and all
+        #expect(hit.track == track("abc"))
         #expect(file.pathExtension == "m4a")
         #expect(!FileManager.default.fileExists(atPath: cache.partURL(forKey: "abc").path))
         #expect(cache.usage().map(\.key) == ["abc"])
@@ -39,12 +38,10 @@ import Testing
         let cache = makeCache()
         defer { cache.removeAll() }
         let file = try add("abc", size: 100, to: cache, at: now)
-        // macOS purged part of the cache, or the file was cut short: never play a partial file.
         try Data(repeating: 7, count: 50).write(to: file)
         #expect(cache.entry(forKey: "abc") == nil)
         #expect(cache.usage().isEmpty)
 
-        // An audio file without its sidecar and a leftover .part are swept; a complete entry is not.
         try add("keep", size: 10, to: cache, at: now)
         cache.remove(forKey: "abc")
         try Data(repeating: 1, count: 5).write(to: cache.directory.appending(path: "orphan.m4a"))
@@ -59,7 +56,7 @@ import Testing
         defer { cache.removeAll() }
         try add("a", size: 100, to: cache, at: now)
         try add("b", size: 100, to: cache, at: now.addingTimeInterval(10))
-        cache.touch("a", now: now.addingTimeInterval(20))   // replayed: now b is the oldest
+        cache.touch("a", now: now.addingTimeInterval(20))
         try add("c", size: 100, to: cache, at: now.addingTimeInterval(30))
         #expect(cache.contains("a"))
         #expect(!cache.contains("b"))
@@ -75,7 +72,6 @@ import Testing
         #expect(AudioCache.evictionPlan(usage, capacity: 1_200, keeping: nil).isEmpty)
         #expect(AudioCache.evictionPlan(usage, capacity: 800, keeping: nil) == ["old"])
         #expect(AudioCache.evictionPlan(usage, capacity: 500, keeping: nil) == ["old", "mid"])
-        // The playing track is skipped even when it is the oldest.
         #expect(AudioCache.evictionPlan(usage, capacity: 800, keeping: "old") == ["mid"])
         #expect(AudioCache.evictionPlan(usage, capacity: 0, keeping: "new") == ["old", "mid"])
     }
@@ -97,10 +93,9 @@ import Testing
         let file = try add(key, size: 10, to: cache, at: now)
         #expect(file.lastPathComponent.utf8.count < 255)
         #expect(file.lastPathComponent.hasPrefix("sha256-"))
-        // The SHA-256 of the key itself, so the name is the same on every launch (unlike `hashValue`).
         #expect(AudioCache.baseName(forKey: key) == "sha256-834b069f5dd8c430a5326159a2069e03d5be72dafcbd7008662a3b12a4641d8f")
         #expect(cache.entry(forKey: key) != nil)
-        #expect(cache.usage().map(\.key) == [key])   // the sidecar keeps the key a hash can't give back
+        #expect(cache.usage().map(\.key) == [key])
         try add("other", size: 10, to: cache, at: now.addingTimeInterval(1))
         cache.remove(forKey: key)
         #expect(!cache.contains(key))

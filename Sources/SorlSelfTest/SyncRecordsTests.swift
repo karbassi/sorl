@@ -38,8 +38,6 @@ import Testing
         #expect(back.kind == nil && back.duration == nil && back.count == nil)
     }
 
-    // MARK: Encryption
-
     static let savedKeys = ["url", "title", "savedAt", "kind", "duration", "count"]
 
     @Test func everySavedFieldIsEncrypted() {
@@ -70,8 +68,6 @@ import Testing
         r["savedAt"] = date as NSDate
         #expect(SyncRecords.savedLink(from: r) == nil)
     }
-
-    // MARK: Record names
 
     @Test func sameURLAndKeyGiveTheSameName() {
         #expect(SyncRecords.savedRecordName(for: url, key: key) == SyncRecords.savedRecordName(for: url, key: key))
@@ -105,7 +101,6 @@ import Testing
     }
 
     @Test func keyedHexMatchesRFC4231() {
-        // RFC 4231 test case 2: key "Jefe", data "what do ya want for nothing?".
         let jefe = SymmetricKey(data: Data("Jefe".utf8))
         #expect(SyncHash.keyedHex("what do ya want for nothing?", key: jefe)
             == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
@@ -127,8 +122,6 @@ import Testing
         #expect(SyncRecords.savedLink(from: record(ok.merging(["title": NSNumber(value: 1)]) { $1 })) == nil)
         #expect(SyncRecords.savedLink(from: record(ok.merging(["savedAt": "yesterday" as NSString]) { $1 })) == nil)
     }
-
-    // MARK: Sync key
 
     @Test func syncKeyRecordRoundTrips() throws {
         let record = SyncRecords.syncKeyRecord(key: key, base: nil)

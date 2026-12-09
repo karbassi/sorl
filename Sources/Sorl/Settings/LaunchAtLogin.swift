@@ -1,7 +1,6 @@
 import Foundation
 import ServiceManagement
 
-/// Login item via SMAppService. Only meaningful when running from a signed .app bundle (ideally in /Applications).
 enum LaunchAtLogin {
     static var isAvailable: Bool {
         Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil

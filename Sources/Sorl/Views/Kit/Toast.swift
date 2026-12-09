@@ -2,8 +2,6 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// One-off notices: dark, one at a time, with at most one action (Undo, or Play next instead). A new toast replaces
-/// the current one. They auto-dismiss, later under VoiceOver, and are announced.
 @Observable
 final class ToastCenter {
     struct Toast: Identifiable, Equatable {
@@ -36,7 +34,6 @@ final class ToastCenter {
         }
     }
 
-    /// "… · Undo": the action runs, and a short confirmation is not shown (the change itself is the feedback).
     func showUndo(_ message: String, undo: @escaping () -> Void) {
         show(message, actionTitle: "Undo", action: undo)
     }
@@ -46,7 +43,6 @@ final class ToastCenter {
         current = nil
     }
 
-    /// Runs the current toast's action and dismisses it (the button, and ⌘Z).
     func performAction() {
         guard let action = current?.action else { return }
         dismiss()
@@ -54,7 +50,6 @@ final class ToastCenter {
     }
 }
 
-/// The toast itself: 12pt white on #1d1d1f, 10pt radius, a soft shadow.
 struct ToastView: View {
     let toast: ToastCenter.Toast
     let perform: () -> Void
@@ -87,7 +82,6 @@ struct ToastView: View {
     }
 }
 
-/// Places the current toast at the bottom of the view it modifies (just above a bottom pin, via `bottomInset`).
 struct ToastHost: ViewModifier {
     let center: ToastCenter
     var bottomInset: CGFloat = 12

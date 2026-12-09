@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import SorlCore
 
-/// All persisted preferences. Every write lands in UserDefaults immediately.
 @Observable
 final class AppSettings {
     private enum Keys {
@@ -14,10 +13,8 @@ final class AppSettings {
         static let lastLink = "lastLink"
         static let repeatMode = "repeatMode"
         static let showTitle = "showTitleInMenuBar"
-        /// Bumped when `Track` gains data older entries lack (v2: chapters), so a stale cache hit can't hide it.
         static let streamCache = "streamCacheV2"
         static let legacyStreamCaches = ["streamCache"]
-        /// Left behind by the removed appearance settings (tint, glass style, backdrop).
         static let legacyAppearance = ["tintHex", "tintOpacity", "glassStyle", "backdrop"]
         static let ytdlpCachedPath = "ytdlpCachedPath"
         static let ytdlpCachedDeno = "ytdlpCachedDeno"
@@ -61,39 +58,30 @@ final class AppSettings {
         syncEnabled = UserDefaults.standard.bool(forKey: Keys.syncEnabled)
     }
 
-    /// iCloud sync on/off. Always in `UserDefaults.standard`, never the swappable `defaults`: demo mode can't
-    /// change it (CloudSync's `setEnabled` is a no-op in demo mode).
     var syncEnabled: Bool {
         didSet { UserDefaults.standard.set(syncEnabled, forKey: Keys.syncEnabled) }
     }
 
-    /// True once `enterDemoMode` has swapped in the throwaway defaults (until relaunch).
     private(set) var isDemo = false
 
-    /// Called with (old, new) after a local change to `saved`; not called for `applyRemoteSaved`.
     @ObservationIgnored var onSavedChange: ((SavedLinksStore, SavedLinksStore) -> Void)?
     @ObservationIgnored private var isApplyingRemote = false
 
-    /// Applies a change that came from iCloud: persisted like any edit, but not echoed to `onSavedChange`.
     func applyRemoteSaved(_ body: (inout SavedLinksStore) -> Void) {
         isApplyingRemote = true
         defer { isApplyingRemote = false }
         body(&saved)
     }
 
-    /// "Keep up to" in Settings: 1, 2, 5 or 10 GB of downloads (default 2).
     static let downloadsLimits = [1, 2, 5, 10]
     var downloadsLimitGB: Int {
         didSet { defaults.set(downloadsLimitGB, forKey: Keys.downloadsLimit) }
     }
 
-    /// The player's time toggle: total time instead of time left. Remembered across videos and relaunches.
     var showTotalTime: Bool {
         didSet { defaults.set(showTotalTime, forKey: Keys.showTotalTime) }
     }
 
-    /// What's playing, Up next and Played, so the queue survives relaunch. Written on a short debounce (drags and
-    /// pastes come in bursts) and flushed on quit.
     @ObservationIgnored var upNext: UpNext {
         didSet {
             guard upNext != oldValue else { return }
@@ -111,11 +99,8 @@ final class AppSettings {
         defaults.set((try? upNext.encoded()) ?? Data(), forKey: Keys.upNext)
     }
 
-    /// The demo harness (`sorl://demo`) is off unless `defaults write com.karbassi.sorl demoHarness -bool YES`.
     var demoHarnessEnabled: Bool { UserDefaults.standard.bool(forKey: "demoHarness") }
 
-    /// Demo fixtures must never overwrite real Saved, Recent or Up next: from here on every write goes to a
-    /// throwaway domain (until relaunch).
     func enterDemoMode() {
         guard let demo = UserDefaults(suiteName: "com.karbassi.sorl.demo") else { return }
         persistUpNextTask?.cancel()
@@ -140,8 +125,6 @@ final class AppSettings {
             if !isApplyingRemote { onSavedChange?(oldValue, saved) }
         }
     }
-    /// Where each long track (a mix) was left. Written on pause, seek, track change, quit, and every
-    /// `PlayerEngine.positionSaveInterval` while playing.
     var positions: PlaybackPositions {
         didSet {
             guard positions != oldValue else { return }
@@ -161,8 +144,6 @@ final class AppSettings {
     var showTitleInMenuBar: Bool {
         didSet { defaults.set(showTitleInMenuBar, forKey: Keys.showTitle) }
     }
-    /// Resolved streams survive relaunches (they stay valid for ~6 h), so recent replays are instant.
-    /// The blob is re-encoded on a short debounce, not on every mutation (stores come in bursts).
     var streamCache: StreamCache {
         didSet {
             persistCacheTask?.cancel()
@@ -174,12 +155,10 @@ final class AppSettings {
         }
     }
 
-    /// Writes any pending stream-cache change immediately (called on quit).
     func flushStreamCache() {
         persistCacheTask?.cancel()
         defaults.set((try? streamCache.encoded()) ?? Data(), forKey: Keys.streamCache)
     }
-    /// Last successful yt-dlp probe, so a normal launch spawns no processes at all.
     var ytdlpCachedPath: String? {
         didSet { defaults.set(ytdlpCachedPath, forKey: Keys.ytdlpCachedPath) }
     }
@@ -192,7 +171,6 @@ final class AppSettings {
     var ytdlpProbedAt: Date? {
         didSet { defaults.set(ytdlpProbedAt, forKey: Keys.ytdlpProbedAt) }
     }
-    /// How long a paused track sits before the media pipeline is released (`defaults write … idleUnloadSeconds`).
     var idleUnloadSeconds: Double {
         didSet { defaults.set(idleUnloadSeconds, forKey: Keys.idleUnloadSeconds) }
     }

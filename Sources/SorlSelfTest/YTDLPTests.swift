@@ -32,11 +32,8 @@ import Testing
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: [youtube] x: Private video. Sign in if you've been granted access to this video") == .unavailable(message: "Private video. Sign in if you've been granted access to this video"))
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: Unable to download webpage: <urlopen error [Errno 8] nodename nor servname provided>") == .network(message: "Unable to download webpage: <urlopen error [Errno 8] nodename nor servname provided>"))
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: [youtube] x: No supported JavaScript runtime could be found") == .missingJSRuntime(message: "No supported JavaScript runtime could be found"))
-        // "Requested format is not available" is an outdated-yt-dlp signal, not an unavailable video (regression).
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: [youtube] x: This video is not available").message == "This video is not available")
         if case .unavailable = YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: [youtube] x: This video is not available") {} else { Issue.record("expected .unavailable for a genuinely unavailable video") }
-        // A 403/429 wrapped in "Unable to download webpage" is a blocked client, not a connectivity problem:
-        // it must be retryable with yt-dlp's default clients, not reported as "check your connection".
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: Unable to download webpage: HTTP Error 403: Forbidden") == .outdated(message: "Unable to download webpage: HTTP Error 403: Forbidden"))
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: Unable to download webpage: HTTP Error 429: Too Many Requests").shouldRetryWithDefaultClients)
         #expect(YTDLPDiagnostics.classify(exitCode: 2, stderr: "something odd") == .failed(exitCode: 2, message: "something odd"))
@@ -46,10 +43,8 @@ import Testing
     }
 
     @Test func classifiesUnsupportedSites() {
-        // What yt-dlp 2026.10 prints with `--use-extractors default,-generic` for a page no real extractor handles.
         let noExtractor = "ERROR: No suitable extractor found for URL https://apnews.com/article/abc123"
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: noExtractor, host: "apnews.com") == .unsupported(host: "apnews.com"))
-        // The generic extractor giving up (generic enabled) means the same thing.
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: "ERROR: Unsupported URL: https://example.com/", host: "example.com") == .unsupported(host: "example.com"))
         #expect(YTDLPDiagnostics.classify(exitCode: 1, stderr: noExtractor) == .unsupported(host: "this site"))
         let failure = YTDLPFailure.unsupported(host: "apnews.com")
@@ -59,13 +54,11 @@ import Testing
     }
 }
 
-/// Records invocations and replays canned results.
 final class FakeRunner: ProcessRunning, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var calls: [[String]] = []
     private(set) var timeouts: [Duration] = []
     var results: [ProcessResult]
-    /// Thrown by the first calls, in order, before any canned result is replayed.
     var errors: [Error]
 
     init(results: [ProcessResult], errors: [Error] = []) {
@@ -114,7 +107,6 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         #expect(runner.calls.count == 2)
         #expect(runner.calls[0].contains("youtube:player_client=visionos"))
         #expect(!runner.calls[1].contains("youtube:player_client=visionos"))
-        // The fast attempt is capped so a hang leaves the default clients most of the time.
         #expect(runner.timeouts == [YTDLPClient.fastClientTimeout, .seconds(45)])
     }
 
@@ -144,7 +136,6 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         _ = try await client.resolve(LinkParser.parse("https://audio.example.com/a/b")!)
         #expect(runner.calls.count == 1)
         #expect(!runner.calls[0].contains("--extractor-args"))
-        // A supported site still runs once, restricted to real extractors.
         #expect(runner.calls[0].contains("--use-extractors"))
         #expect(runner.calls[0].contains(YTDLPClient.supportedExtractors))
         #expect(runner.calls[0].last == "https://audio.example.com/a/b")
@@ -154,7 +145,7 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         let runner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(Fixtures.videoJSON.utf8), stderr: Data())])
         let client = YTDLPClient(executable: executable, environment: [:], runner: runner)
         _ = try await client.resolve(link)
-        #expect(runner.calls.count == 1)   // no extra support check on the fast path
+        #expect(runner.calls.count == 1)
         #expect(!runner.calls[0].contains("--use-extractors"))
         #expect(runner.calls[0].contains("youtube:player_client=visionos"))
     }
@@ -190,12 +181,10 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
         let entries = try await client.playlistEntries(setLink)
         #expect(runner.calls[0].contains("--flat-playlist"))
         #expect(entries.count == 2)
-        // Each entry parses its real SoundCloud URL, so it is NOT a YouTube video.
         let first = try #require(entries.first)
         #expect(first.link.isYouTube == false)
         #expect(first.link.videoID == nil)
 
-        // Resolving that entry uses the non-YouTube path: --use-extractors, no --extractor-args.
         let resolveRunner = FakeRunner(results: [ProcessResult(exitCode: 0, stdout: Data(Fixtures.soundcloudTrackJSON.utf8), stderr: Data())])
         let resolveClient = YTDLPClient(executable: executable, environment: [:], runner: resolveRunner)
         _ = try await resolveClient.resolve(first.link)
