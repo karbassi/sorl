@@ -112,7 +112,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
 
     static func expiry(from url: URL) -> Date? {
         guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let raw = items.first(where: { $0.name == "expire" })?.value,
+              let raw = items.first(where: { $0.name == "expire" || $0.name == "expires" })?.value,
               let seconds = TimeInterval(raw)
         else { return nil }
         return Date(timeIntervalSince1970: seconds)

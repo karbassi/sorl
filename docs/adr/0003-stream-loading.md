@@ -69,7 +69,7 @@ Sorl plays yt-dlp stream URLs through AVPlayer, either as HLS or through custom 
 
 ### `Sources/SorlCore/StreamCache.swift`
 
-- StreamCache (StreamCache.swift) keeps resolved streams keyed by video id (URL for other sites) until YouTube's expire= deadline, because a hit skips yt-dlp and makes a replay instant instead of about 5 s.
+- StreamCache (StreamCache.swift) keeps resolved streams keyed by video id (URL for other sites) until the stream URL's deadline (YouTube's expire=, SoundCloud's expires=), because a hit skips yt-dlp and makes a replay instant instead of about 5 s.
 - StreamCache.defaultLifetime trusts streams without an explicit expiry (non-YouTube sites) for one hour.
 - StreamCache.safetyMargin treats entries within 10 minutes of expiry as expired so playback never starts on a URL about to die.
 
