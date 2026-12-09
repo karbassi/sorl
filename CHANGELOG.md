@@ -2,6 +2,12 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.11.0](https://github.com/karbassi/sorl/releases/tag/v1.11.0) - 2026-12-09
+
+- Save tracks that have no listed length for offline play ([#60](https://github.com/karbassi/sorl/pull/60))
+  - Tracks whose length a site doesn't list can now be saved for offline play, like any other track.
+  - Internet radio stations are never saved, so they don't use your data or disk space in the background.
+
 ## [v1.10.1](https://github.com/karbassi/sorl/releases/tag/v1.10.1) - 2026-12-09
 
 - Refresh expired SoundCloud links before replaying them ([#59](https://github.com/karbassi/sorl/pull/59))
