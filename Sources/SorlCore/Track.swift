@@ -12,6 +12,8 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
     public var streamURL: URL
     public var streamExtension: String?
     public var audioCodec: String?
+    /// yt-dlp's `protocol`, e.g. `https` or `m3u8_native`.
+    public var streamProtocol: String?
     public var httpHeaders: [String: String]
     /// From the `expire=` query parameter of the stream URL (YouTube URLs live ~6 h).
     public var expiresAt: Date?
@@ -22,7 +24,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
     public init(
         id: String, title: String, channel: String? = nil, duration: Double? = nil,
         webpageURL: URL? = nil, thumbnailURL: URL? = nil, streamURL: URL,
-        streamExtension: String? = nil, audioCodec: String? = nil,
+        streamExtension: String? = nil, audioCodec: String? = nil, streamProtocol: String? = nil,
         httpHeaders: [String: String] = [:], expiresAt: Date? = nil, extractor: String? = nil,
         chapters: [Chapter] = []
     ) {
@@ -35,6 +37,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
         self.streamURL = streamURL
         self.streamExtension = streamExtension
         self.audioCodec = audioCodec
+        self.streamProtocol = streamProtocol
         self.httpHeaders = httpHeaders
         self.expiresAt = expiresAt
         self.extractor = extractor
@@ -53,6 +56,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
         streamURL = try c.decode(URL.self, forKey: .streamURL)
         streamExtension = try c.decodeIfPresent(String.self, forKey: .streamExtension)
         audioCodec = try c.decodeIfPresent(String.self, forKey: .audioCodec)
+        streamProtocol = try c.decodeIfPresent(String.self, forKey: .streamProtocol)
         httpHeaders = try c.decode([String: String].self, forKey: .httpHeaders)
         expiresAt = try c.decodeIfPresent(Date.self, forKey: .expiresAt)
         extractor = try c.decodeIfPresent(String.self, forKey: .extractor)
@@ -62,6 +66,11 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
     public var userAgent: String? { httpHeaders["User-Agent"] }
 
     public var isYouTube: Bool { extractor?.lowercased().hasPrefix("youtube") ?? false }
+
+    /// An HLS stream (yt-dlp's `m3u8` or `m3u8_native`). The URL check covers a stream cached before `streamProtocol` was kept.
+    public var isHLS: Bool {
+        streamProtocol?.hasPrefix("m3u8") == true || streamURL.pathExtension.lowercased() == "m3u8"
+    }
 
     /// Stable JPEG artwork for YouTube (webp maxres thumbnails are flaky); the site thumbnail otherwise. mqdefault is
     /// 16:9 with no bars: hqdefault is 4:3 with black bars baked in, which show above and below a square crop.
@@ -95,6 +104,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
             streamURL: streamURL,
             streamExtension: info.ext,
             audioCodec: info.acodec,
+            streamProtocol: info.protocol_,
             httpHeaders: (info.httpHeaders ?? [:]).filter { $0.key == "User-Agent" },   // the only one used
             expiresAt: expiry(from: streamURL),
             extractor: info.extractor,
@@ -131,12 +141,14 @@ private struct YTDLPInfo: Decodable {
     let url: String?
     let ext: String?
     let acodec: String?
+    let protocol_: String?
     let httpHeaders: [String: String]?
     let extractor: String?
     let chapters: [YTDLPChapter]?
 
     enum CodingKeys: String, CodingKey {
         case id, title, channel, uploader, duration, thumbnail, url, ext, acodec, extractor, chapters
+        case protocol_ = "protocol"
         case webpageURL = "webpage_url"
         case httpHeaders = "http_headers"
     }

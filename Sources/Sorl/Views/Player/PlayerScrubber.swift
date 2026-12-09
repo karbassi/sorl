@@ -159,7 +159,7 @@ struct CacheGlyph: View {
         let downloaded: Bool
     }
 
-    /// Nil while nothing is saved yet (the first 20 seconds, another site, a file too large to cache).
+    /// Nil while nothing is saved yet (the first 20 seconds, a live stream or a format that can't be saved, a file too large to cache).
     static func status(_ engine: PlayerEngine) -> Status? {
         guard engine.track != nil, !engine.isResolving else { return nil }
         switch engine.cacheState {

@@ -16,6 +16,31 @@ import Testing
         #expect(track.isYouTube)
         #expect(track.artworkURL?.absoluteString == "https://i.ytimg.com/vi/test-vid_02/mqdefault.jpg")
         #expect(track.expiresAt == Date(timeIntervalSince1970: 1788564066))
+        #expect(track.streamProtocol == "https")
+        #expect(!track.isHLS)
+    }
+
+    @Test func decodesSoundCloudHLS() throws {
+        let track = try Track.decode(fromYTDLPJSON: Data(Fixtures.soundcloudHLSJSON.utf8))
+        #expect(track.streamProtocol == "m3u8_native")
+        #expect(track.streamExtension == "m4a")
+        #expect(track.audioCodec == "mp4a.40.2")
+        #expect(track.isHLS)
+    }
+
+    @Test func progressiveSoundCloudIsNotHLS() throws {
+        let track = try Track.decode(fromYTDLPJSON: Data(Fixtures.soundcloudTrackJSON.utf8))
+        #expect(track.streamProtocol == nil)
+        #expect(!track.isHLS)
+    }
+
+    @Test func cachedTrackWithoutProtocolIsHLSByURL() throws {
+        let original = Track(id: "abc", title: "t", streamURL: URL(string: "https://media.example.com/sample-track/playlist.m3u8?expires=1&Signature=abc")!, streamProtocol: "m3u8_native", extractor: "soundcloud")
+        var dict = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        #expect(dict.removeValue(forKey: "streamProtocol") != nil)
+        let legacy = try JSONDecoder().decode(Track.self, from: JSONSerialization.data(withJSONObject: dict))
+        #expect(legacy.streamProtocol == nil)
+        #expect(legacy.isHLS)
     }
 
     @Test func expiryIsCheckedWithMargin() throws {
