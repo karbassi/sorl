@@ -1,6 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
+#MISE description="Build build/Sorl.app (release; dev-signed when SORL_SIGN_IDENTITY and SORL_PROFILE are set, otherwise ad-hoc)"
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 APP="Sorl"
 BUNDLE_ID="com.karbassi.sorl"

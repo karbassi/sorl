@@ -40,9 +40,9 @@ Every merged PR is released automatically (`auto-release.yml` → `release.yml`)
 
 ### `.github/workflows/ci.yml`
 
-- CI checkout in `.github/workflows/ci.yml` uses `fetch-depth: 0` because `scripts/restore-mtime.py` needs each file's last commit time, not just the tip's.
-- `.github/workflows/ci.yml` runs `scripts/restore-mtime.py` because checkout stamps every file with the current time, which makes a restored `.build` recompile everything; commit times are stable across checkouts, so unchanged files match the cache.
-- The build cache key in `.github/workflows/ci.yml` includes a toolchain hash (build products only fit their compiler) and a hash of sources plus ci.yml and restore-mtime.py, so a change to how the cache is built never exact-hits an old entry; restore-keys falls back to the newest entry and SwiftPM rebuilds the difference.
+- CI checkout in `.github/workflows/ci.yml` uses `fetch-depth: 0` because `.config/mise/tasks/restore-mtime` needs each file's last commit time, not just the tip's.
+- `.github/workflows/ci.yml` runs `.config/mise/tasks/restore-mtime` because checkout stamps every file with the current time, which makes a restored `.build` recompile everything; commit times are stable across checkouts, so unchanged files match the cache.
+- The build cache key in `.github/workflows/ci.yml` includes a toolchain hash (build products only fit their compiler) and a hash of sources plus ci.yml and the restore-mtime task, so a change to how the cache is built never exact-hits an old entry; restore-keys falls back to the newest entry and SwiftPM rebuilds the difference.
 - The Build step in `.github/workflows/ci.yml` fails on any compiler warning outside `Vendor/`, since vendored code is not ours to fix.
 - `.github/workflows/ci.yml` zips the app with `ditto` before upload so the Sequoia launch job gets the exact app with its executable bit and signature, which upload-artifact's own zip would lose.
 - `.github/workflows/ci.yml` saves the build cache only on pushes to main, because PR runs can read main's caches but not each other's, so PR-saved caches (~90 MB each) only eat the repo's 10 GB limit.

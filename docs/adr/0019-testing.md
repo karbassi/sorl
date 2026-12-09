@@ -11,7 +11,7 @@ Tests run as a self-test executable (`SorlSelfTest`) using Swift Testing, launch
 
 ### `.mise.toml`
 
-- The `test` task in `.mise.toml` sets DYLD_FRAMEWORK_PATH/DYLD_LIBRARY_PATH to the selected developer dir's platform folder, because full Xcode keeps Swift Testing there; the Command Line Tools case is handled by rpaths in Package.swift.
+- The `test` task in `.config/mise/tasks/test` sets DYLD_FRAMEWORK_PATH/DYLD_LIBRARY_PATH to the selected developer dir's platform folder, because full Xcode keeps Swift Testing there; the Command Line Tools case is handled by rpaths in Package.swift.
 
 ### `Package.swift`
 

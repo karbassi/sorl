@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Build, copy to /Applications, and launch it from there"
+#MISE depends=["build"]
+set -euo pipefail
+pkill -x Sorl || true
+rm -rf /Applications/Sorl.app
+cp -R build/Sorl.app /Applications/Sorl.app
+/usr/bin/open /Applications/Sorl.app
+echo "✓ installed /Applications/Sorl.app"

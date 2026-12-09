@@ -98,7 +98,9 @@ jobs:
             exit 1
           fi
           swift --version
-          ARCHS="arm64 x86_64" VERSION="${version%%-*}" ./scripts/bundle.sh
+          build=.config/mise/tasks/build
+          [ -f "$build" ] || build=scripts/bundle.sh
+          ARCHS="arm64 x86_64" VERSION="${version%%-*}" "./$build"
           lipo -archs build/Sorl.app/Contents/MacOS/Sorl
 
       - name: Create zip
@@ -150,12 +152,16 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
-          if [ ! -f scripts/make-dmg.sh ]; then
-            echo "::notice::$TAG has no scripts/make-dmg.sh; releasing without a disk image"
+          if [ -f .config/mise/tasks/dmg ]; then
+            dmg=.config/mise/tasks/dmg notarize=.config/mise/tasks/notarize
+          elif [ -f scripts/make-dmg.sh ]; then
+            dmg=scripts/make-dmg.sh notarize=scripts/notarize.sh
+          else
+            echo "::notice::$TAG has no disk image script; releasing without a disk image"
             exit 0
           fi
-          OUT=Sorl.dmg bash scripts/make-dmg.sh
-          NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8" bash scripts/notarize.sh Sorl.dmg
+          OUT=Sorl.dmg bash "$dmg"
+          NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8" bash "$notarize" Sorl.dmg
           xcrun stapler staple Sorl.dmg
           xcrun stapler validate Sorl.dmg
 

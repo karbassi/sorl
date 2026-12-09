@@ -13,7 +13,7 @@ A macOS 15+ menu bar app (Liquid Glass on 26, popover material on 15) that plays
 
 ## Build and test
 
-- Tasks live in `.mise.toml` (`mise tasks` lists them). Run `mise trust` once per new checkout or worktree.
+- Tasks are executable files in `.config/mise/tasks/`, with `#MISE` header lines for the description and dependencies; `.config/mise/config.toml` holds the rest of the mise config (`mise tasks` lists them). Run `mise trust` once per new checkout or worktree.
 - Tests: `mise run test` (pass-through: `mise run test -- --filter LinkParser`).
 - Quick compile check: `swift build --product Sorl 2>&1 | grep -E "error|warning: " | grep -v Vendor`
 - Install: `mise run install` builds, copies to `/Applications` and relaunches.

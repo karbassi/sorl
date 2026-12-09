@@ -9,6 +9,10 @@ enum Fixtures {
     {"id": "100000001", "title": "Sample Artist - Sample Track (Preview)", "uploader": "Sample Artist", "duration": 143.206, "webpage_url": "https://soundcloud.com/sample-artist/sample-track", "thumbnail": "https://media.example.com/sample-track-original.jpg", "url": "https://media.example.com/sample-track.mp3", "ext": "mp3", "acodec": "mp3", "extractor": "soundcloud", "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}}
     """
 
+    static let soundcloudHLSJSON = """
+    {"id": "100000002", "title": "Sample Artist - Sample HLS Track", "uploader": "Sample Artist", "duration": 143.206, "webpage_url": "https://soundcloud.com/sample-artist/sample-hls-track", "thumbnail": "https://media.example.com/sample-track-original.jpg", "url": "https://media.example.com/sample-track/playlist.m3u8?expires=1788564066&Signature=abc", "protocol": "m3u8_native", "ext": "m4a", "acodec": "mp4a.40.2", "extractor": "soundcloud", "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}}
+    """
+
     static let mixJSON = """
     {"id": "testMix0001", "title": "Sample DJ Mix", "duration": 7115, "webpage_url": "https://www.youtube.com/watch?v=testMix0001", "channel": "Sample DJ", "uploader": "Sample DJ", "extractor": "youtube", "ext": "m4a", "acodec": "mp4a.40.2", "url": "https://media.example.com/videoplayback?expire=1788564066&itag=140&source=youtube&mime=audio%2Fmp4&dur=7115.000&c=VISIONOS&sig=abc", "chapters": [{"start_time": 0.0, "title": "Artist One - Track One (Original Mix)", "end_time": 254.0}, {"start_time": 254.0, "title": "Artist Two - Track Two (Extended Mix)", "end_time": 502.0}, {"start_time": 502.0, "title": "Artist Two - Track Three (Extended)", "end_time": 690.0}, {"start_time": 690.0, "title": "Artist Three, Artist Four - Track Four (Extended Mix)", "end_time": 967.0}]}
     """

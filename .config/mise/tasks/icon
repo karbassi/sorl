@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+#MISE description="Regenerate Resources/AppIcon.icns from docs/brand/sorl-icon-1024.png"
 set -euo pipefail
 
 SOURCE="docs/brand/sorl-icon-1024.png"
-OUTPUT="${1:?usage: make-icon.sh <output.icns>}"
+OUTPUT="Resources/AppIcon.icns"
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
 

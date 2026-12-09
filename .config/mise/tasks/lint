@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
+#MISE description="Comment ratchet: fail if any file gained comments (`-- --update` lowers the baseline, `-- --list` prints them)"
 """Ban code comments, with a ratchet for the ones that are still here.
 
 Decisions belong in docs/adr/, the reasons for a change in its commit and PR, and everything else in names and
 types. This script finds every comment in the tracked source files (Vendor/ excluded) and compares the number of
 comment lines in each file with .comment-baseline.json:
 
-    lint-comments.py            fail if a file has more comment lines than its baseline, or a file not in the
+    mise run lint                fail if a file has more comment lines than its baseline, or a file not in the
                                 baseline has any; also fail if a file has fewer, so the baseline is lowered with it
-    lint-comments.py --update   rewrite the baseline to today's counts (only ever lowers a count; refuses to raise one)
-    lint-comments.py --update --allow-raise   the same, but may raise a count: only for a reviewed exception,
+    mise run lint -- --update   rewrite the baseline to today's counts (only ever lowers a count; refuses to raise one)
+    mise run lint -- --update --allow-raise   the same, but may raise a count: only for a reviewed exception,
                                 such as a new kind of tool directive, and say why in the PR
-    lint-comments.py --list     print every comment block (comments on consecutive lines merged) as JSON lines
-    lint-comments.py --strip FILE:LINE ...   delete the comment blocks that start on those lines
+    mise run lint -- --list     print every comment block (comments on consecutive lines merged) as JSON lines
+    mise run lint -- --strip FILE:LINE ...   delete the comment blocks that start on those lines
 
 Files are picked by extension (.swift, .py, .sh, .yml, .yaml, .toml) or, without one, by a python or shell shebang;
 untracked files that aren't ignored count too. A few comments are read by tools, not people, and are always allowed:
-a shebang on line 1, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`, and the `# vX.Y.Z`
+a shebang on line 1, mise's `#MISE` and `#USAGE` task headers, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`, and the `# vX.Y.Z`
 after a GitHub Action pinned to a commit SHA. Standard library only, Python 3.9+.
 """
 import io
@@ -29,7 +30,7 @@ from pathlib import Path
 ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 BASELINE = ROOT / ".comment-baseline.json"
 HASH_SUFFIXES = {".sh", ".yml", ".yaml", ".toml"}
-DIRECTIVE = re.compile(r"^(//\s*swift-tools-version|#\s*shellcheck\b|//\s*swiftlint:|#\s*noqa\b|#\s*type:\s*ignore)")
+DIRECTIVE = re.compile(r"^(#\s*(MISE|USAGE)\b|//\s*swift-tools-version|#\s*shellcheck\b|//\s*swiftlint:|#\s*noqa\b|#\s*type:\s*ignore)")
 PINNED_ACTION = re.compile(r"uses:\s*\S+@[0-9a-f]{40}\s*$")
 PIN_VERSION = re.compile(r"#\s*v\d[\w.-]*\s*$")
 

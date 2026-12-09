@@ -27,12 +27,12 @@ jobs:
         run: python3 -I .github/scripts/test_changelog_page.py
 
       - name: Comment ratchet
-        run: python3 -I scripts/lint-comments.py
+        run: python3 -I .config/mise/tasks/lint
 
       - uses: jdx/mise-action@v2
 
       - name: Restore source mtimes
-        run: python3 -I scripts/restore-mtime.py
+        run: python3 -I .config/mise/tasks/restore-mtime
 
       - name: Cache key
         id: key
@@ -45,7 +45,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .build
-          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-${{ hashFiles('Package.swift', 'Sources/**', 'Vendor/**', 'scripts/restore-mtime.py', '.github/workflows/ci.yml') }}
+          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-${{ hashFiles('Package.swift', 'Sources/**', 'Vendor/**', '.config/mise/tasks/restore-mtime', '.github/workflows/ci.yml') }}
           restore-keys: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-
 
       - name: Build
@@ -62,7 +62,7 @@ jobs:
 
       - name: Bundle for the Sequoia launch check
         run: |
-          ./scripts/bundle.sh
+          ./.config/mise/tasks/build
           ditto -c -k --sequesterRsrc --keepParent build/Sorl.app Sorl.zip
 
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run the SorlCore unit tests (Swift Testing via a self-test executable)"
+set -euo pipefail
+swift build --product SorlSelfTest
+XP="$(xcode-select -p)"
+DYLD_FRAMEWORK_PATH="$XP/Platforms/MacOSX.platform/Developer/Library/Frameworks" \
+DYLD_LIBRARY_PATH="$XP/Platforms/MacOSX.platform/Developer/usr/lib" \
+exec "$(swift build --product SorlSelfTest --show-bin-path)/SorlSelfTest" "$@"

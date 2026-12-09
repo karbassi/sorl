@@ -86,6 +86,22 @@ import Testing
         #expect(cache.usage().map(\.key) == [key])
     }
 
+    @Test func longURLKeysGetAHashedFileName() throws {
+        let cache = makeCache(capacity: 10_000)
+        defer { cache.removeAll() }
+        let key = "https://artist.example.com/track/sample?from=search&search_item_id=1&search_sig=" + String(repeating: "ab", count: 80)
+        let file = try add(key, size: 10, to: cache, at: now)
+        #expect(file.lastPathComponent.utf8.count < 255)
+        #expect(file.lastPathComponent.hasPrefix("sha256-"))
+        #expect(AudioCache.baseName(forKey: key) == "sha256-834b069f5dd8c430a5326159a2069e03d5be72dafcbd7008662a3b12a4641d8f")
+        #expect(cache.entry(forKey: key) != nil)
+        #expect(cache.usage().map(\.key) == [key])
+        try add("other", size: 10, to: cache, at: now.addingTimeInterval(1))
+        cache.remove(forKey: key)
+        #expect(!cache.contains(key))
+        #expect(cache.usage().map(\.key) == ["other"])
+    }
+
     @Test func removeAllEmptiesIt() throws {
         let cache = makeCache()
         try add("a", size: 10, to: cache, at: now)

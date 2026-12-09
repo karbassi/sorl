@@ -5,12 +5,12 @@ description: Audit and delete code comments in Sorl. Categorise every comment as
 
 # /delete-comment
 
-Comments are banned in Sorl (see `docs/adr/0001-no-code-comments.md`). `scripts/lint-comments.py` enforces it with a per-file ratchet in `.comment-baseline.json`: a file may never gain comment lines, and the baseline must be lowered whenever it loses them. This skill removes the comments that are still there.
+Comments are banned in Sorl (see `docs/adr/0001-no-code-comments.md`). `.config/mise/tasks/lint` enforces it with a per-file ratchet in `.comment-baseline.json`: a file may never gain comment lines, and the baseline must be lowered whenever it loses them. This skill removes the comments that are still there.
 
 ## 1. Inventory
 
 ```bash
-python3 -I scripts/lint-comments.py --list > "$(mktemp -d)/comments.jsonl"
+python3 -I .config/mise/tasks/lint --list > "$(mktemp -d)/comments.jsonl"
 ```
 
 Write it to your session scratchpad if you have one, otherwise a `mktemp -d` directory as above (note its path). Each line is one comment block (comments on consecutive lines merged): `{file, line, end_line, text}`. Limit to the argument's paths if one was given. Comments a tool reads (a shebang on line 1, `swift-tools-version`, `shellcheck`, `swiftlint:`, `noqa`, `type: ignore`, the `# vX.Y.Z` after a SHA-pinned GitHub Action) are never listed.
@@ -37,7 +37,7 @@ For more than ~150 blocks, split the files across parallel subagents (one per ar
 - **Delete:** pass every block's `file:line` (the block's first line) to the stripper. It removes the block, trims trailing comments, and tidies the blank lines it leaves:
 
 ```bash
-python3 -I scripts/lint-comments.py --strip Sources/Sorl/Foo.swift:12 Sources/Sorl/Foo.swift:40 ...
+python3 -I .config/mise/tasks/lint --strip Sources/Sorl/Foo.swift:12 Sources/Sorl/Foo.swift:40 ...
 ```
 
 Strip from the bottom of the list up or all in one call; line numbers are read before anything moves, per file.

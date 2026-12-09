@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public struct AudioCache: Sendable {
@@ -7,6 +8,7 @@ public struct AudioCache: Sendable {
         public let track: Track
         public let fileName: String
         public let byteCount: Int64
+        public var key: String? = nil
     }
 
     public struct Usage: Equatable, Sendable {
@@ -39,8 +41,13 @@ public struct AudioCache: Sendable {
     private static let partExtension = "part"
     private static let keyCharacters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
 
+    static let maxBaseNameLength = 200
+
     static func baseName(forKey key: String) -> String {
-        key.addingPercentEncoding(withAllowedCharacters: keyCharacters) ?? String(key.hashValue)
+        if let encoded = key.addingPercentEncoding(withAllowedCharacters: keyCharacters), encoded.utf8.count <= maxBaseNameLength {
+            return encoded
+        }
+        return "sha256-" + SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     private func sidecarURL(forKey key: String) -> URL {
@@ -73,7 +80,8 @@ public struct AudioCache: Sendable {
             guard let entry = readEntry(at: sidecar),
                   let size = Self.size(of: directory.appending(path: entry.fileName)), size == entry.byteCount else { return nil }
             let played = (try? sidecar.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            return Usage(key: sidecar.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? "", byteCount: size, lastPlayed: played)
+            let key = entry.key ?? sidecar.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? ""
+            return Usage(key: key, byteCount: size, lastPlayed: played)
         }
     }
 
@@ -87,7 +95,7 @@ public struct AudioCache: Sendable {
         try fm.moveItem(at: partFile, to: file)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode(Entry(track: track, fileName: fileName, byteCount: byteCount)).write(to: sidecarURL(forKey: key), options: .atomic)
+        try encoder.encode(Entry(track: track, fileName: fileName, byteCount: byteCount, key: key)).write(to: sidecarURL(forKey: key), options: .atomic)
         touch(key, now: now)
         evict(keeping: key)
         return file
