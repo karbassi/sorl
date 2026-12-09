@@ -1,10 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// F7: a problem that needs action, as one slim row (36pt, an orange "!", one short line, one action).
-/// yt-dlp missing, broken or outdated says "Fix…" and opens Settings; a failed load says "Try again".
-/// On the player it sits above the Up next bar (the player grows 44pt); in the drawer, under the mini player;
-/// on Nothing playing, at the top.
 struct ProblemBanner: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(YTDLPService.self) private var service
@@ -85,7 +81,6 @@ struct ProblemBanner: View {
         }
     }
 
-    /// yt-dlp first, since a failed load usually follows from it.
     static func problem(engine: PlayerEngine, service: YTDLPService) -> Problem? {
         switch service.status {
         case .missing: return .tool(detail: "yt-dlp isn't installed")

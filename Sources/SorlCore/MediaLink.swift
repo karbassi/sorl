@@ -1,25 +1,16 @@
 import Foundation
 
-/// A pasted link, classified so the app knows how to hand it to yt-dlp.
 public struct MediaLink: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        /// A single YouTube video.
         case video(id: String)
-        /// A real YouTube playlist (`list=PL…`, `OL…`, …) that yt-dlp can enumerate.
         case playlist(id: String, startVideoID: String?, startIndex: Int?)
-        /// A YouTube Mix / radio (`list=RD…`). YouTube generates one per video (mostly music); yt-dlp can list it
-        /// when it exists, so it is tried as a queue and falls back to the video alone.
         case mix(videoID: String, listID: String)
-        /// Any other http(s) URL. Handed to yt-dlp unchanged, restricted to its site-specific extractors: a link only
-        /// the generic extractor would try is reported as unsupported (`YTDLPFailure.unsupported`).
         case other
-        /// A non-YouTube URL yt-dlp can flat-list (e.g. a SoundCloud set). Played as a queue; resolved per-entry.
         case otherList
     }
 
     public let original: URL
     public let kind: Kind
-    /// `t=90`, `t=1m30s`, `start=90` on YouTube links.
     public let startTime: Double?
 
     public init(original: URL, kind: Kind, startTime: Double? = nil) {
@@ -45,7 +36,6 @@ public struct MediaLink: Equatable, Sendable {
         }
     }
 
-    /// The host as shown to people: lowercased, without a leading `www.`.
     public var displayHost: String {
         let host = original.host()?.lowercased() ?? original.absoluteString
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
@@ -61,10 +51,8 @@ public struct MediaLink: Equatable, Sendable {
         return playlistID != nil
     }
 
-    /// Stable key for the stream cache: the video id for YouTube, the URL for other sites.
     public var cacheKey: String { videoID ?? resolvedURL.absoluteString }
 
-    /// Canonical URL to give yt-dlp.
     public var resolvedURL: URL {
         switch kind {
         case .video(let id):
@@ -85,7 +73,6 @@ public enum LinkParser {
         "youtube-nocookie.com", "www.youtube-nocookie.com", "youtu.be", "www.youtu.be",
     ]
 
-    /// Parses free text (a URL, or text containing one) into a `MediaLink`.
     public static func parse(_ text: String) -> MediaLink? {
         guard let url = extractURL(from: text) else { return nil }
         guard let host = url.host()?.lowercased() else { return nil }
@@ -133,7 +120,6 @@ public enum LinkParser {
         if let videoID {
             return MediaLink(original: url, kind: .video(id: videoID), startTime: startTime)
         }
-        // Channel pages etc.: let yt-dlp decide.
         return MediaLink(original: url, kind: .other)
     }
 
@@ -142,9 +128,6 @@ public enum LinkParser {
         return candidate
     }
 
-    /// The playlist yt-dlp can enumerate for a `list=` value, or nil for a Mix. Mixes (`RD…`, `UL…`) are generated per
-    /// session and YouTube refuses to list them; but YouTube Music's curated lists (`RDCLAK…`) are ordinary playlists,
-    /// and a radio started from a playlist (`RDAMPL` followed by that playlist's ID) can play the playlist itself.
     static func listablePlaylistID(_ list: String) -> String? {
         if list.hasPrefix("RDCLAK") { return list }
         if list.hasPrefix("RDAMPL") {
@@ -164,7 +147,6 @@ public enum LinkParser {
         c.isASCII && (c.isLetter || c.isNumber || c == "-" || c == "_")
     }
 
-    /// "90", "90s", "1m30s", "1h2m3s" → seconds.
     static func parseTimestamp(_ raw: String) -> Double? {
         let s = raw.trimmingCharacters(in: .whitespaces).lowercased()
         if let plain = Double(s) { return plain >= 0 ? plain : nil }
@@ -186,7 +168,6 @@ public enum LinkParser {
         return matched ? total : nil
     }
 
-    /// Finds the first URL-looking token in free text; bare `youtube.com/…` and `youtu.be/…` get `https://`.
     static func extractURL(from text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }

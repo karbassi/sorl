@@ -84,7 +84,7 @@ import Testing
         let before = q
         #expect(q.clear() == 3)
         #expect(q.isEmpty)
-        #expect(q.current?.title == "now")   // what's playing keeps going
+        #expect(q.current?.title == "now")
         q.restoreQueue(from: before)
         #expect(q.upcoming.count == 3)
     }
@@ -172,7 +172,6 @@ import Testing
         #expect(q.item(atOffset: -position.index)?.title == "p")
         #expect(q.item(atOffset: position.count - 1 - position.index)?.title == "b")
         #expect(q.item(atOffset: position.count - position.index) == nil)
-        // Up next items without a current one still report a position, as before.
         #expect(UpNext(upcoming: [Self.item("a")]).nowPlayingPosition?.count == 2)
     }
 

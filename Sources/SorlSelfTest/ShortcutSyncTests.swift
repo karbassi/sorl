@@ -6,13 +6,10 @@ import Testing
 @Suite struct ShortcutSyncTests {
     let date = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
-    /// Stands in for `KeyboardShortcuts.Shortcut`, which SorlCore can't import.
     struct Combo: Codable, Equatable {
         let carbonKeyCode: Int
         let carbonModifiers: Int
     }
-
-    // MARK: Stored values
 
     @Test func storedValueRoundTripsEachState() throws {
         let json = #"{"carbonKeyCode":1,"carbonModifiers":256}"#
@@ -68,8 +65,6 @@ import Testing
         #expect(!ShortcutState.same(.set("garbage"), .set("garbage"), as: Combo.self))
     }
 
-    // MARK: Records
-
     @Test func recordRoundTripsEachState() throws {
         let json = #"{"carbonKeyCode":1,"carbonModifiers":256}"#
         let setRecord = ShortcutSync.record(name: "togglePlay", state: .set(json), modifiedAt: date.addingTimeInterval(0.7), base: nil)
@@ -96,7 +91,6 @@ import Testing
             #expect(record[field] == nil, "plain \(field)")
             #expect(record.encryptedValues[field] != nil, "encrypted \(field)")
         }
-        // A reused base with old plain fields keeps no plain copy.
         let base = CKRecord(recordType: ShortcutSync.shortcutType,
                             recordID: CKRecord.ID(recordName: "shortcut-togglePlay", zoneID: SyncZone.id))
         for field in keys { base[field] = "old" as NSString }
@@ -133,8 +127,6 @@ import Testing
         #expect(ShortcutSync.shortcut(from: record(["state": "disabled" as NSString, "modifiedAt": date as NSDate])) != nil)
     }
 
-    // MARK: Decisions
-
     @Test func localWinsOnlyWhenStrictlyNewer() {
         #expect(!ShortcutSync.localWins(local: nil, remote: date))
         #expect(!ShortcutSync.localWins(local: date, remote: date))
@@ -156,8 +148,6 @@ import Testing
         #expect(ShortcutSync.firstEnableStamp(isInitial: false, existing: nil, now: now) == date)
         #expect(ShortcutSync.firstEnableStamp(isInitial: false, existing: date - 100, now: now) == date - 100)
     }
-
-    // MARK: Times
 
     @Test func timesRoundTrip() throws {
         var times = ShortcutTimes()

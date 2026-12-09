@@ -5,12 +5,9 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
     case launchFailed(String)
     case timedOut
     case cancelled
-    /// yt-dlp is talking to a YouTube that changed under it. The fix is updating yt-dlp (ToolCommands.updateYTDLP).
     case outdated(message: String)
     case missingJSRuntime(message: String)
-    /// Private, removed, age-gated, geo-blocked or members-only.
     case unavailable(message: String)
-    /// No yt-dlp extractor (other than the catch-all generic one) handles links from this host.
     case unsupported(host: String)
     case network(message: String)
     case failed(exitCode: Int32, message: String)
@@ -29,7 +26,6 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
         }
     }
 
-    /// What to do about it, with the commands that fit this Mac.
     public func suggestion(using commands: ToolCommands) -> String? {
         switch self {
         case .notInstalled: return commands.installYTDLP
@@ -42,7 +38,6 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
         }
     }
 
-    /// Whether trying again with yt-dlp's default client set is worthwhile.
     public var shouldRetryWithDefaultClients: Bool {
         switch self {
         case .outdated, .failed, .invalidOutput: return true
@@ -52,8 +47,6 @@ public enum YTDLPFailure: Error, Equatable, Sendable {
 }
 
 public enum YTDLPDiagnostics {
-    /// Maps a non-zero exit + stderr to a typed failure with a human-readable message.
-    /// - Parameter host: the link's host, named in the message when no extractor supports it.
     public static func classify(exitCode: Int32, stderr: String, host: String? = nil) -> YTDLPFailure {
         let message = lastErrorLine(in: stderr) ?? ""
         let haystack = stderr.lowercased()
@@ -63,13 +56,9 @@ public enum YTDLPDiagnostics {
         if mentions("javascript runtime", "js runtime", "no supported javascript", "--js-runtimes") {
             return .missingJSRuntime(message: message.isEmpty ? "yt-dlp needs a JavaScript runtime (deno) for YouTube." : message)
         }
-        // "No suitable extractor" is what `--use-extractors default,-generic` reports for a site only the generic
-        // extractor would try; "Unsupported URL" is the generic extractor giving up on it.
         if mentions("no suitable extractor found", "unsupported url") {
             return .unsupported(host: host ?? "this site")
         }
-        // Order matters: availability first, then YouTube-changed signals (incl. HTTP 403/429, which yt-dlp
-        // prefixes with "Unable to download webpage"), then genuine connectivity errors, then unknown.
         if mentions("video unavailable", "private video", "this video is unavailable", "has been removed",
                     "sign in to confirm your age", "age-restricted", "members-only", "not available in your country",
                     "this live event", "premieres in", "is not a valid url",
@@ -91,12 +80,10 @@ public enum YTDLPDiagnostics {
         return .failed(exitCode: exitCode, message: message)
     }
 
-    /// The last `ERROR: …` line, minus the `[youtube] id:` noise. Nil when stderr has none.
     public static func lastErrorLine(in stderr: String) -> String? {
         let lines = stderr.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
         guard var line = lines.last(where: { $0.hasPrefix("ERROR:") }) ?? lines.last(where: { !$0.isEmpty }) else { return nil }
         if line.hasPrefix("ERROR:") { line = String(line.dropFirst("ERROR:".count)).trimmingCharacters(in: .whitespaces) }
-        // "[youtube] test-vid_02: The page needs to be reloaded" → "The page needs to be reloaded"
         if line.hasPrefix("["), let close = line.firstIndex(of: "]") {
             var rest = line[line.index(after: close)...].trimmingCharacters(in: .whitespaces)
             if let colon = rest.firstIndex(of: ":"), rest[..<colon].allSatisfy({ !$0.isWhitespace }) {

@@ -19,7 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingURLs: [URL] = []
     private var isReady = false
 
-    // Set up in *will*FinishLaunching: Launch Services can deliver `application(_:open:)` before didFinishLaunching.
     func applicationWillFinishLaunching(_ notification: Notification) {
         MainMenu.install()
         if let bundleID = Bundle.main.bundleIdentifier {
@@ -33,7 +32,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cloudSync = CloudSync(settings: settings)
         self.cloudSync = cloudSync
         settings.onSavedChange = { [weak cloudSync] old, new in cloudSync?.savedDidChange(old: old, new: new) }
-        // The vendor's own constant is internal. CloudSync owns the modified-at stamp; this only forwards local edits.
         shortcutObserver = NotificationCenter.default.addObserver(
             forName: Notification.Name("KeyboardShortcuts_shortcutByNameDidChange"), object: nil, queue: .main
         ) { [weak cloudSync] notification in
@@ -58,7 +56,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // CKSyncEngine doesn't require it, but silent pushes make other Macs' changes arrive sooner.
         if ICloudEntitlement.hasCloudKit && settings.syncEnabled && !settings.isDemo {
             NSApp.registerForRemoteNotifications()
         }
@@ -67,8 +64,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in queued { handle(url) }
     }
 
-    /// `sorl://play?url=…` `add?url=…&mode=next|end` `clear` `drawer?tab=saved` `play` `pause` `toggle` `next` `previous` `seek?to=90` `speed?value=2`
-    /// `volume?value=0.5` `mute` `repeat?mode=one` `save` `sync` `update` `open` `settings` `close` `quit`
     func application(_ application: NSApplication, open urls: [URL]) {
         guard isReady else {
             pendingURLs.append(contentsOf: urls)
@@ -89,14 +84,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 engine.play()
             }
         case "add":
-            // `add?url=…&mode=next|end`: queues a link without touching what's playing.
             if let target = query.first(where: { $0.name == "url" })?.value, !target.isEmpty {
                 let next = query.first(where: { $0.name == "mode" })?.value == "next"
                 engine.open(target, mode: next ? .playNext : .addToEnd)
             }
         case "clear": engine.editQueue { $0.clear() }
         case "paste":
-            // Same as ⌘V in the panel: the clipboard's link (or `url=`, for testing), handled for the page showing.
             if let text = query.first(where: { $0.name == "url" })?.value ?? PanelController.clipboardLink() {
                 panel.show()
                 panel.state.pasteRequest = PasteRequest(text: text, mode: nil)
@@ -137,8 +130,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// `sorl://demo?screen=g2&hover=<title>&appearance=light&tools=nobrew|standalone|nodeno`: loads the design screens' fixtures (see `DemoFixtures`) and shows the
-    /// panel on that screen. Off unless the hidden `demoHarness` default is set; never touches real Saved/Recent/Up next.
     private func showDemo(_ query: [URLQueryItem]) {
         guard settings.demoHarnessEnabled else {
             log.notice("demo harness is off (defaults write com.karbassi.sorl demoHarness -bool YES)")
@@ -146,8 +137,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let raw = query.first(where: { $0.name == "screen" })?.value?.lowercased() ?? "f1"
         guard let screen = DemoFixtures.Screen(rawValue: raw) else { return }
-        // The sync engine is cancelled before the defaults swap; enterDemoMode drops onSavedChange, so the fixtures
-        // written below never reach CloudSync.
         Task {
             await cloudSync.stop()
             settings.enterDemoMode()
@@ -162,8 +151,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             engine.loadDemo(track: demo.track, upNext: demo.upNext, position: demo.position, playing: demo.playing,
                             downloaded: DemoFixtures.downloadedKeys, cacheBytes: 340 * 1_000_000)
             if demo.playbackFailed { engine.showDemoFailure() }
-            // `tools=nobrew`: neither Homebrew nor yt-dlp. `tools=standalone`: yt-dlp in ~/.local/bin and no Homebrew.
-            // `tools=nodeno`: that standalone yt-dlp, working, but no deno.
             let home = NSHomeDirectory()
             let standalone = ToolCommands(ytdlpPath: home + "/.local/bin/yt-dlp", resolvedYTDLPPath: home + "/.local/bin/yt-dlp", brewInstalled: false, home: home)
             var status: ToolStatus = demo.ytdlpBroken ? .outdated(YTDLPVersion(2025, 6, 30)) : .ready(YTDLPVersion(2026, 10, 22))
@@ -183,7 +170,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 break
             }
             service.simulate(status, commands: tools, denoMissing: denoMissing)
-            // Screenshots in both modes without touching the system setting.
             switch query.first(where: { $0.name == "appearance" })?.value {
             case "light": NSApp.appearance = NSAppearance(named: .aqua)
             case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)

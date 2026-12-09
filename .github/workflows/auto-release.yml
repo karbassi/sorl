@@ -1,21 +1,9 @@
 name: Auto release
 
-# Every PR merged into main ships: this bumps the version, adds the PRs to CHANGELOG.md, commits that to main, tags
-# it, and calls release.yml to build and publish. Default bump is minor; the PR labels `major` and `patch` override
-# it, and `skip-release` leaves the PR out (it rides along, unlisted, with the next release).
-#
-# Triggered by a push to main, which is what a merge is. Not pull_request_target (GitHub blocks it on public repos by
-# default) and not pull_request (its ref is refs/pull/N/merge, which the release environment won't deploy from). A
-# push run's ref is main, its token can write, and it only ever runs main's code. The changelog commit and tag this
-# pushes don't start another run: pushes made with GITHUB_TOKEN never trigger workflows.
 on:
   push:
     branches: [main]
 
-# One release at a time, never cancelled. GitHub keeps one run pending and drops older pending ones, so a run
-# releases every PR merged since the last tag, not just its own: a dropped run's PR ships with the next one. The lock
-# alone isn't enough: a run's checkout can predate a merge that lands mid-run, so the script starts over from the new
-# main whenever its push is rejected, and a PR already released by an earlier run finds nothing to do.
 concurrency:
   group: auto-release
   cancel-in-progress: false
@@ -27,8 +15,8 @@ jobs:
     if: github.repository == 'karbassi/sorl'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # push the changelog commit and the tag
-      pull-requests: read # read titles and labels
+      contents: write
+      pull-requests: read
     outputs:
       tag: ${{ steps.release.outputs.tag }}
 
@@ -36,10 +24,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0 # every tag and merge since the last release
+          fetch-depth: 0
 
-      # The PR this push merged, if any. A merge commit's subject names it too; this also covers a squash merge. A push
-      # that merged no PR leaves it empty, and the script releases whatever merges it finds since the last tag.
       - name: Find the merged PR
         id: pr
         env:
@@ -59,8 +45,6 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT_PR: ${{ steps.pr.outputs.number }}
           EVENT_SHA: ${{ github.sha }}
-        # The script comes from main's checkout, like this file; nothing from the PR runs. It pushes the changelog
-        # commit and the tag in one atomic push and recomputes from scratch if main moved; see its header.
         run: .github/scripts/auto-release.sh
 
   release:
@@ -73,9 +57,6 @@ jobs:
       tag: ${{ needs.tag.outputs.tag }}
     secrets: inherit
 
-  # Renders CHANGELOG.md into sorl.karbassi.com/changelog/ on gh-pages. Only after a release succeeded, and in a job of
-  # its own, so it can never block a release. If it fails, the release has already shipped, but this run shows red.
-  # No secrets: it only needs GITHUB_TOKEN.
   changelog-page:
     needs: [tag, release]
     if: needs.release.result == 'success'

@@ -1,14 +1,11 @@
 import SwiftUI
 
-/// Where a `ScrollingList` is scrolled, for drag auto-scroll.
 struct ScrollMetrics: Equatable {
     var offset: CGFloat = 0
     var viewport: CGFloat = 0
     var content: CGFloat = 0
 }
 
-/// The scrolling middle of every tab. A 36pt fade sits at the bottom edge; a 28pt fade at the top appears once the
-/// list is scrolled. The content keeps the drawer's 16pt side inset and a little room at the end.
 struct ScrollingList<Content: View>: View {
     var accessibilityLabel: String
     var fadeColor: Color = PanelStyle.drawerSurface
@@ -52,7 +49,6 @@ struct ScrollingList<Content: View>: View {
     }
 }
 
-/// An empty list: a 13pt semibold title and one or two 12pt lines under it, centered (G4, G5, empty Saved and Recent).
 struct EmptyListMessage: View {
     let title: String
     let message: String

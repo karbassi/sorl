@@ -1,6 +1,5 @@
 import AppKit
 
-/// A minimal main menu so ⌘Q, ⌘V, ⌘C, ⌘X, ⌘A and ⌘Z work inside the panel even though the app never activates.
 enum MainMenu {
     static func install() {
         let main = NSMenu()

@@ -3,14 +3,10 @@ import Observation
 import os
 import Sparkle
 
-/// In-app updates through Sparkle. The feed is `appcast.xml` on the latest GitHub release (see release.yml);
-/// updates and the feed are both EdDSA-signed, so a swapped download or feed is refused.
 @MainActor @Observable
 final class Updater: NSObject {
-    /// False when Sparkle couldn't start, e.g. a `swift run` build with no app bundle.
     private(set) var isAvailable = false
     private(set) var canCheck = false
-    /// "1.6.0" once a check finds a newer version; nil otherwise.
     private(set) var availableVersion: String?
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
@@ -44,10 +40,8 @@ final class Updater: NSObject {
         }
     }
 
-    /// Shows Sparkle's window: "You're up to date", or the new version with Install.
     func checkNow() {
         guard isAvailable, canCheck else { return }
-        // An accessory app's windows open behind the frontmost app unless it activates first.
         NSApp.activate()
         controller.checkForUpdates(nil)
     }
@@ -68,6 +62,5 @@ extension Updater: SPUUpdaterDelegate {
 }
 
 extension Updater: SPUStandardUserDriverDelegate {
-    /// Sorl lives in the menu bar, so a scheduled check shouldn't steal focus; Settings shows the update instead.
     nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
 }

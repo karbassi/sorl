@@ -3,7 +3,6 @@ import Testing
 @testable import SorlCore
 
 @Suite struct LegacyMigrationTests {
-    /// A throwaway domain pair and caches folder, so nothing touches the real Undertone or Sorl data.
     struct Sandbox {
         let id = UUID().uuidString
         var legacyID: String { "test.undertone.\(id)" }

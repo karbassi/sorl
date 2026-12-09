@@ -26,6 +26,7 @@ import Testing
         #expect(track.streamExtension == "m4a")
         #expect(track.audioCodec == "mp4a.40.2")
         #expect(track.isHLS)
+        #expect(track.expiresAt == Date(timeIntervalSince1970: 1788564066))
     }
 
     @Test func progressiveSoundCloudIsNotHLS() throws {

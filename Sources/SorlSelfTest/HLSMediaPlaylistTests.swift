@@ -91,7 +91,6 @@ import Testing
         #expect(throws: HLSMediaPlaylist.Unsupported.byteRangeWithoutOffset) {
             try parse("#EXTM3U\n#EXTINF:10,\n#EXT-X-BYTERANGE:500\naudio.mp4\n#EXT-X-ENDLIST\n")
         }
-        // The previous range is on another URI, so it can't be continued.
         #expect(throws: HLSMediaPlaylist.Unsupported.byteRangeWithoutOffset) {
             try parse("""
             #EXTM3U

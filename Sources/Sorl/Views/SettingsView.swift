@@ -4,8 +4,6 @@ import ServiceManagement
 import SwiftUI
 import SorlCore
 
-/// Settings inside the panel (S1): the mini player stays pinned on top, then "‹ Settings", grouped cards that scroll,
-/// and a footer with the version and Quit. ‹, Esc or ⌘, go back to where you came from.
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerEngine.self) private var engine
@@ -59,7 +57,6 @@ struct SettingsView: View {
             .toasts(toasts, bottomInset: 57)
         }
         .onAppear { refresh() }
-        // The demo harness's `hover=scroll-end` shows the Downloads card at the bottom.
         .task(id: "\(state.demoScreen?.rawValue ?? "")|\(state.forcedHover ?? "")") {
             guard state.forcedHover == "scroll-end" else { scroll.scrollTo(edge: .top); return }
             try? await Task.sleep(for: .milliseconds(150))
@@ -73,8 +70,6 @@ struct SettingsView: View {
         launchAtLogin = LaunchAtLogin.isEnabled
         loginRequiresApproval = LaunchAtLogin.status == .requiresApproval
     }
-
-    // MARK: Sections
 
     @ViewBuilder private var general: some View {
         @Bindable var settings = settings
@@ -159,7 +154,6 @@ struct SettingsView: View {
             }
         }
         if case .upToDate(let date) = sync.status {
-            // Refreshes the relative time while Settings is open.
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 SettingsNote("Up to date · \(Self.relative(date, now: context.date))")
             }
@@ -186,7 +180,6 @@ struct SettingsView: View {
         }
     }
 
-    /// "just now" under a minute, then "2 minutes ago".
     static func relative(_ date: Date, now: Date) -> String {
         guard now.timeIntervalSince(date) >= 60 else { return "just now" }
         let formatter = RelativeDateTimeFormatter()
@@ -281,7 +274,6 @@ struct SettingsView: View {
         .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.08)).frame(height: 1) }
     }
 
-    /// "Sorl 0.4.0 (183)": the build number (the commit count, from the build task) tells two builds apart.
     private var versionLabel: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -289,7 +281,6 @@ struct SettingsView: View {
         return "Sorl \(version) (\(build))"
     }
 
-    /// "yt-dlp 2026.10.22 · deno found", on hover of the version.
     private var toolVersions: String {
         let ytdlp: String = switch service.status {
         case .ready(let v), .outdated(let v): "yt-dlp \(v)"
@@ -300,13 +291,10 @@ struct SettingsView: View {
         return "\(ytdlp) · \(service.jsRuntime == nil ? "deno not found" : "deno found")"
     }
 
-    /// Decimal like Finder: "340 MB", "2 GB".
     static func bytes(_ count: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
     }
 }
-
-// MARK: - Pieces
 
 struct SettingsSectionHeader: View {
     let title: String
@@ -331,7 +319,6 @@ struct SettingsGroup<Content: View>: View {
     }
 }
 
-/// A 38pt row: label left in 13pt, its control right; a hairline above every row but the first.
 struct SettingsRow<Content: View>: View {
     var divider = false
     @ViewBuilder let content: Content
@@ -361,7 +348,6 @@ struct SettingsNote: View {
     }
 }
 
-/// A 30×18 switch: accent when on, light gray when off.
 struct SettingsSwitch: View {
     let label: String
     @Binding var isOn: Bool
@@ -387,7 +373,6 @@ struct SettingsSwitch: View {
     }
 }
 
-/// − 2 GB + over 1, 2, 5 and 10 GB.
 struct LimitStepper: View {
     let value: Int
     let onChange: (Int) -> Void
@@ -434,7 +419,6 @@ struct LimitStepper: View {
     }
 }
 
-/// The shortcut chip: shows "⌃⌥P"; click it and type the new keys. Esc cancels, Delete clears.
 struct ShortcutRecorder: View {
     let name: KeyboardShortcuts.Name
     let label: String
@@ -452,7 +436,6 @@ struct ShortcutRecorder: View {
         .onDisappear { stop() }
     }
 
-    /// ↺, shown only while the shortcut differs from its default (cleared counts as changed).
     private var resetButton: some View {
         Button {
             KeyboardShortcuts.reset(name)
@@ -490,7 +473,7 @@ struct ShortcutRecorder: View {
     private func start() {
         recording = true
         state.recordingShortcut = true
-        KeyboardShortcuts.isEnabled = false   // the old shortcut must not fire while typing the new one
+        KeyboardShortcuts.isEnabled = false
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             handle(event)
             return nil
@@ -500,14 +483,13 @@ struct ShortcutRecorder: View {
     private func handle(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         switch event.keyCode {
-        case 53 where modifiers.isEmpty:   // Esc
+        case 53 where modifiers.isEmpty:
             stop()
-        case 51 where modifiers.isEmpty, 117 where modifiers.isEmpty:   // Delete, Forward Delete
+        case 51 where modifiers.isEmpty, 117 where modifiers.isEmpty:
             KeyboardShortcuts.setShortcut(nil, for: name)
             shortcut = nil
             stop()
         default:
-            // A shortcut needs a modifier other than Shift, so typing letters can't take over a key.
             guard !modifiers.subtracting(.shift).isEmpty, let new = KeyboardShortcuts.Shortcut(event: event) else {
                 NSSound.beep()
                 return
@@ -528,11 +510,9 @@ struct ShortcutRecorder: View {
     }
 }
 
-/// yt-dlp missing, broken or out of date, or deno missing: what Settings says first.
 enum ToolProblem {
     case missing, outdated, broken(String), noDeno
 
-    /// - Parameter denoFound: whether deno, yt-dlp's JavaScript runtime for YouTube, was found.
     init?(_ status: ToolStatus, denoFound: Bool) {
         switch status {
         case .missing: self = .missing
@@ -562,7 +542,6 @@ enum ToolProblem {
     }
 }
 
-/// The orange card on top of Settings: the reason, the install or update command with Copy, and Check again.
 struct ToolProblemCard: View {
     @Environment(YTDLPService.self) private var service
     @Environment(ToastCenter.self) private var toasts
