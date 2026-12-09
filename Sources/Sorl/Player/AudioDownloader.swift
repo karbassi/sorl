@@ -17,6 +17,8 @@ nonisolated enum AudioDownloader {
         case playlistNotFile
         case playlistTooLarge(Int)
         case unsupportedProtocol(String)
+        case liveStream
+        case rangeIgnored
     }
 
     private static let log = Logger(subsystem: "com.karbassi.sorl", category: "audio-cache")
@@ -36,9 +38,10 @@ nonisolated enum AudioDownloader {
         if let proto = track.streamProtocol?.lowercased(), proto != "http", proto != "https" {
             throw Failure.unsupportedProtocol(proto)
         }
-        let part = try cache.preparePartFile(forKey: key)
         let session = RangeFetch.makeSession(timeout: 30)
         defer { session.invalidateAndCancel() }
+        try await probe(track, session: session)
+        let part = try cache.preparePartFile(forKey: key)
         do {
             let handle = try FileHandle(forWritingTo: part)
             defer { try? handle.close() }
@@ -67,6 +70,20 @@ nonisolated enum AudioDownloader {
             try? FileManager.default.removeItem(at: part)
             throw error
         }
+    }
+
+    private static func probe(_ track: Track, session: URLSession) async throws {
+        var request = URLRequest(url: track.streamURL)
+        for (name, value) in track.httpHeaders { request.setValue(value, forHTTPHeaderField: name) }
+        request.setValue("bytes=0-1", forHTTPHeaderField: "Range")
+        let (bytes, response) = try await session.bytes(for: request)
+        bytes.task.cancel()
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let headers = Dictionary(http.allHeaderFields.compactMap { key, value in
+            (key as? String).map { ($0, "\(value)") }
+        }, uniquingKeysWith: { first, _ in first })
+        if ByteRange.isLiveStream(statusCode: http.statusCode, headers: headers) { throw Failure.liveStream }
+        if http.statusCode == 200 { throw Failure.rangeIgnored }
     }
 
     private static func downloadHLS(_ track: Track, key: String, into cache: AudioCache,

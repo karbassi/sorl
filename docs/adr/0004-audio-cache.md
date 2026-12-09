@@ -18,12 +18,13 @@ Played audio is cached on disk (`AudioCache`) and resolved stream URLs are cache
 - AudioDownloader resolves relative segment URIs against the URL the playlist was finally served from after redirects, as a player would.
 - AudioDownloader gives each HLS part several tries, retrying network errors, 5xx and other statuses such as 429 but not a refused URL (401/403/404/410) or a cancellation, so one bad GET out of hundreds doesn't lose the whole download.
 - AudioDownloader's progress is bytes for a plain file and segments for HLS, since segment sizes aren't known up front; PlayerEngine uses only the ratio.
+- AudioDownloader.probe asks for bytes 0–1 of a plain file through URLSession.bytes(for:), reads only the headers, then cancels. RangeFetch.fetch waits for the whole body, which for internet radio never ends: a 200 reply would grow in memory for as long as it played, and a 206 one trickles in at listening speed. ByteRange.isLiveStream rejects any Shoutcast/Icecast `icy-*` header, or a 206 whose total is ByteRange.icecastEndless (2³⁰ − 1, which Icecast reports for a live stream and which passes AudioCache.maxFileSize at the 5 and 10 GB limits). A 200 fails as rangeIgnored, since the range fetches would fail on it anyway.
 - AudioDownloader.chunkSize is 4 MB: large enough to keep the request count low but well under the ~10 MB range size YouTube serves unthrottled.
 - AudioDownloader.download is marked @concurrent so it runs off the main actor, because its chunk writes and final commit/move are blocking file I/O.
 
 ### `Sources/Sorl/Player/PlayerEngine.swift`
 
-- PlayerEngine caches every site's track once it has a known duration; a track without one (a live stream) is never cached.
+- PlayerEngine.scheduleAudioDownload tries every site's track, with or without a yt-dlp duration, since a finite file can lack one. Live streams are turned away inside AudioDownloader instead (AudioDownloader.probe, HLSMediaPlaylist.parse); that failure is only logged, and cacheState goes back to .none. Where the UI needs a length, PlayerEngine.duration falls back to the AVPlayerItem's.
 - PlayerEngine.audioCacheDelay (20 s) delays caching a streamed track's download until it has stayed loaded that long, so tracks the user skips cost no bandwidth or disk.
 - PlayerEngine.init runs AudioCache.sweep at launch because no download is running yet; sweeping deletes partial files, so it must never run while a download is in progress.
 - PlayerEngine.clearAudioCache deletes cache files even while one is playing, relying on an open file outliving its directory entry; so cacheState stays .playingFromCache for the current track.

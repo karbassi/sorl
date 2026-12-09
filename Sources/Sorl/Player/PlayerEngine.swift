@@ -194,7 +194,7 @@ final class PlayerEngine {
         downloadTask?.cancel()
         downloadTask = nil
         downloadKey = nil
-        guard track.duration != nil, !track.isExpired(margin: 15 * 60) else {
+        guard !track.isExpired(margin: 15 * 60) else {
             cacheState = .none
             return
         }
