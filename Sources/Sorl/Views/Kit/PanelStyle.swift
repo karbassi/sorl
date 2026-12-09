@@ -1,14 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// The Panel v2 tokens (README "Tokens"). Light mode is as designed; dark mode is derived from system colors.
 enum PanelStyle {
-    // MARK: Metrics
-
     static let width: CGFloat = 340
-    /// The player (F1) at rest; it grows by `bannerHeight + 8` while the F7 banner shows.
     static let playerHeight: CGFloat = 304
-    /// The drawer, Settings and every tab.
     static let drawerHeight: CGFloat = 560
     static let panelRadius: CGFloat = 22
     static let drawerRadius: CGFloat = 16
@@ -16,13 +11,10 @@ enum PanelStyle {
     static let thumbRadius: CGFloat = 7
     static let rowHeight: CGFloat = 42
     static let thumbSide: CGFloat = 32
-    /// The drawer's side inset; rows sit inside it with their own 6pt padding.
     static let drawerInset: CGFloat = 16
     static let bannerHeight: CGFloat = 36
     static let topFade: CGFloat = 28
     static let bottomFade: CGFloat = 36
-
-    // MARK: Colors
 
     static let panelBackground = dynamic(light: 0xF6F6F8, dark: 0x1E1E20)
     static let drawerSurface = dynamic(light: 0xFFFFFF, dark: 0x2A2A2D)
@@ -33,7 +25,6 @@ enum PanelStyle {
     static let secondary = dynamic(light: 0x6E6E73, dark: 0xA1A1A6)
     static let tertiary = dynamic(light: 0x8E8E93, dark: 0x8E8E93)
     static let quaternary = dynamic(light: 0xAEAEB2, dark: 0x636366)
-    /// Bold header labels and tab titles.
     static let strong = dynamic(light: 0x3A3A3C, dark: 0xD1D1D6)
     static let hoverRow = dynamic(light: 0xF2F2F5, dark: 0x38383C)
     static let segmentTrack = dynamic(light: 0xEBEBEF, dark: 0x1C1C1E)
@@ -49,8 +40,6 @@ enum PanelStyle {
     static let warningStroke = dynamic(light: 0xFBDDB5, dark: 0x5C4120)
     static let fieldFill = dynamic(light: 0xF2F2F5, dark: 0x38383C)
 
-    // MARK: Type
-
     static let title = Font.system(size: 13, weight: .semibold)
     static let playerTitle = Font.system(size: 14, weight: .semibold)
     static let row = Font.system(size: 13)
@@ -58,7 +47,6 @@ enum PanelStyle {
     static let small = Font.system(size: 12)
     static let smallBold = Font.system(size: 12, weight: .semibold)
 
-    /// A color that follows the appearance. Built on NSColor so it resolves per view, not per process.
     static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light)
@@ -79,7 +67,6 @@ extension Color {
     }
 }
 
-/// A borderless symbol button with a fixed hit area, used by every icon-only control in the panel.
 struct SymbolButton: View {
     let symbol: String
     let label: String
@@ -103,7 +90,6 @@ struct SymbolButton: View {
     }
 }
 
-/// A text button in the accent (Clear, Undo, Try again): 12pt semibold.
 struct TextButton: View {
     let title: String
     var tint: Color = PanelStyle.accent

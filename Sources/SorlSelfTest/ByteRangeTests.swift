@@ -12,7 +12,7 @@ import Testing
         #expect(StreamRefused.isRefusal(403))
         #expect(StreamRefused.isRefusal(410))
         #expect(!StreamRefused.isRefusal(206))
-        #expect(!StreamRefused.isRefusal(500))   // a server hiccup, not a dead URL
+        #expect(!StreamRefused.isRefusal(500))
         #expect(StreamRefused(statusCode: 403).localizedDescription == "Stream returned HTTP 403")
     }
 }

@@ -13,14 +13,10 @@ public struct ProcessResult: Sendable {
     }
 }
 
-/// Abstracted so the client can be unit-tested with canned output.
 public protocol ProcessRunning: Sendable {
     func run(executable: URL, arguments: [String], environment: [String: String], timeout: Duration) async throws -> ProcessResult
 }
 
-/// Runs a subprocess off the main actor. Output is accumulated as it arrives (never a blocking read-to-EOF:
-/// a grandchild such as deno can inherit the pipe and keep it open after yt-dlp is killed), the process is
-/// killed on timeout or task cancellation, and the kill is skipped once the child has already exited.
 public struct SystemProcessRunner: ProcessRunning {
     public init() {}
 
@@ -59,7 +55,6 @@ public struct SystemProcessRunner: ProcessRunning {
             }
         }
 
-        // Buffered stream: the termination handler may fire before we start awaiting.
         let (terminated, continuation) = AsyncStream<Int32>.makeStream()
         let exited = OSAllocatedUnfairLock(initialState: false)
         process.terminationHandler = { finished in
@@ -91,8 +86,6 @@ public struct SystemProcessRunner: ProcessRunning {
                 status = code
                 break
             }
-            // Let the readability handlers deliver the tail of stdout (normally immediate), but never wait
-            // on a pipe a lingering grandchild might still hold: cap at ~1 s.
             var polls = 0
             while !stdoutEOF.withLock({ $0 }), polls < 50 {
                 try? await Task.sleep(for: .milliseconds(20))

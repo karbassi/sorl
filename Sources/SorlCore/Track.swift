@@ -1,24 +1,19 @@
 import Foundation
 
-/// A resolved, playable stream plus the metadata the UI shows.
 public struct Track: Equatable, Sendable, Identifiable, Codable {
     public var id: String
     public var title: String
     public var channel: String?
-    /// Seconds, from yt-dlp metadata. Trust this over AVFoundation: YouTube's m4a headers report double the length.
     public var duration: Double?
     public var webpageURL: URL?
     public var thumbnailURL: URL?
     public var streamURL: URL
     public var streamExtension: String?
     public var audioCodec: String?
-    /// yt-dlp's `protocol`, e.g. `https` or `m3u8_native`.
     public var streamProtocol: String?
     public var httpHeaders: [String: String]
-    /// From the `expire=` query parameter of the stream URL (YouTube URLs live ~6 h).
     public var expiresAt: Date?
     public var extractor: String?
-    /// In start order; empty for most videos.
     public var chapters: [Chapter]
 
     public init(
@@ -44,7 +39,6 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
         self.chapters = chapters
     }
 
-    // Written out so a stream cached before chapters were decoded (no `chapters` key) still loads.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -67,13 +61,10 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
 
     public var isYouTube: Bool { extractor?.lowercased().hasPrefix("youtube") ?? false }
 
-    /// An HLS stream (yt-dlp's `m3u8` or `m3u8_native`). The URL check covers a stream cached before `streamProtocol` was kept.
     public var isHLS: Bool {
         streamProtocol?.hasPrefix("m3u8") == true || streamURL.pathExtension.lowercased() == "m3u8"
     }
 
-    /// Stable JPEG artwork for YouTube (webp maxres thumbnails are flaky); the site thumbnail otherwise. mqdefault is
-    /// 16:9 with no bars: hqdefault is 4:3 with black bars baked in, which show above and below a square crop.
     public var artworkURL: URL? {
         isYouTube ? URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg") : thumbnailURL
     }
@@ -83,7 +74,6 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
         return now.addingTimeInterval(margin) >= expiresAt
     }
 
-    /// Decodes `yt-dlp -j` output for a single video.
     public static func decode(fromYTDLPJSON data: Data) throws -> Track {
         let info: YTDLPInfo
         do {
@@ -105,14 +95,13 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
             streamExtension: info.ext,
             audioCodec: info.acodec,
             streamProtocol: info.protocol_,
-            httpHeaders: (info.httpHeaders ?? [:]).filter { $0.key == "User-Agent" },   // the only one used
+            httpHeaders: (info.httpHeaders ?? [:]).filter { $0.key == "User-Agent" },
             expiresAt: expiry(from: streamURL),
             extractor: info.extractor,
             chapters: chapters(from: info.chapters ?? [])
         )
     }
 
-    /// yt-dlp's chapters in start order. One without a start is dropped; an untitled one gets its number.
     private static func chapters(from raw: [YTDLPChapter]) -> [Chapter] {
         let timed = raw.compactMap { c in c.startTime.map { (start: $0, end: c.endTime, title: c.title) } }
         return timed.sorted { $0.start < $1.start }.enumerated().map { i, c in

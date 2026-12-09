@@ -3,9 +3,6 @@ import Foundation
 import OSLog
 import Security
 
-/// The per-account sync key, cached in the login Keychain as a generic password: service
-/// `com.karbassi.sorl.sync-key`, account = the iCloud user record name, never synchronizable. The bytes are never
-/// logged; failures log only the `OSStatus`.
 enum SyncKeyStore {
     private static let service = "com.karbassi.sorl.sync-key"
     private static let log = Logger(subsystem: "com.karbassi.sorl", category: "sync")

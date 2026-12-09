@@ -73,7 +73,6 @@ def _bold(fragment):
     whole = BOLD_RE.sub(r"<strong>\1</strong>", fragment)
     if _balanced(whole):
         return whole
-    # Bold would cross a link boundary: only bold inside each stretch of plain text.
     parts = TAG_RE.split(fragment)
     return "".join(
         part if i % 2 else BOLD_RE.sub(r"<strong>\1</strong>", part)
@@ -135,7 +134,7 @@ def _change(text):
 
 def render(markdown):
     """HTML for the changelog region: one <section> per release, newest first, one element per line."""
-    releases = []  # each: [version, heading html, items]; item: [inner html, notes, is_change]
+    releases = []
     started = False
     for raw in markdown.split("\n"):
         line = raw.rstrip()

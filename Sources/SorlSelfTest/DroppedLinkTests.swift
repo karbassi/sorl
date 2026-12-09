@@ -19,7 +19,6 @@ import Testing
         #expect(DroppedLink.link(from: ["just some words"]) == nil)
         #expect(DroppedLink.link(from: ["file:///Users/someone/song.mp3"]) == nil)
         #expect(DroppedLink.link(from: ["mailto:someone@example.com"]) == nil)
-        // A paragraph that mentions a link is not a link.
         #expect(DroppedLink.link(from: ["watch this https://youtu.be/testVideo01 later"]) == nil)
     }
 

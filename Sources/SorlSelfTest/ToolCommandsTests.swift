@@ -7,7 +7,6 @@ import Testing
         #expect(arm.updateYTDLP == "brew upgrade yt-dlp")
         #expect(arm.installYTDLP == "brew install yt-dlp")
         #expect(arm.installDeno == "brew install deno")
-        // Intel Homebrew lives in /usr/local, so only the Cellar link tells it apart from a pip install there.
         let intel = ToolCommands(ytdlpPath: "/usr/local/bin/yt-dlp", resolvedYTDLPPath: "/usr/local/Cellar/yt-dlp/2026.11.23/bin/yt-dlp", brewInstalled: true, home: "/Users/me")
         #expect(intel.updateYTDLP == "brew upgrade yt-dlp")
     }
@@ -24,20 +23,17 @@ import Testing
         #expect(pipx.updateYTDLP == "pipx upgrade yt-dlp")
         let ports = ToolCommands(ytdlpPath: "/opt/local/bin/yt-dlp", resolvedYTDLPPath: "/opt/local/bin/yt-dlp", brewInstalled: false, home: "/Users/me")
         #expect(ports.updateYTDLP == "sudo port upgrade yt-dlp")
-        // A link elsewhere on the search path into MacPorts is still MacPorts'.
         let linkedPorts = ToolCommands(ytdlpPath: "/Users/me/.local/bin/yt-dlp", resolvedYTDLPPath: "/opt/local/bin/yt-dlp", brewInstalled: false, home: "/Users/me")
         #expect(linkedPorts.updateYTDLP == "sudo port upgrade yt-dlp")
     }
 
     @Test func standaloneDownloadReplacesALinkInsteadOfWritingThroughIt() {
-        // ~/.local/bin/yt-dlp may be pipx's link into its venv; `curl -o` on it would overwrite pipx's file.
         let c = ToolCommands.ytdlpWithoutHomebrew
         #expect(!c.contains("-o ~/.local/bin/yt-dlp "))
         #expect(c.hasSuffix("&& mv -f ~/.local/bin/yt-dlp.download ~/.local/bin/yt-dlp"))
     }
 
     @Test func otherYTDLPOnAHomebrewMacGetsItsOwnUpdate() {
-        // A pip install in /usr/local: yt-dlp answers `-U` with its own "use pip" hint.
         let c = ToolCommands(ytdlpPath: "/usr/local/bin/yt-dlp", resolvedYTDLPPath: "/usr/local/bin/yt-dlp", brewInstalled: true, home: "/Users/me")
         #expect(c.updateYTDLP == "/usr/local/bin/yt-dlp -U")
         #expect(c.installYTDLP == "brew install yt-dlp")

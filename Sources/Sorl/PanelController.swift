@@ -4,30 +4,22 @@ import os
 import SwiftUI
 import SorlCore
 
-/// Borderless, non-activating panel that can still take keyboard focus (needed for the URL field).
 final class GlassPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
 
-/// UI state shared between the AppKit panel and its SwiftUI content.
 @Observable
 final class PanelState {
     var showingSettings = false
     var urlText = ""
-    /// Incremented on each show so views can react (focus the field, refresh clipboard).
     var showCount = 0
-    /// The tallest the content may be on the current screen; taller pages scroll inside the panel.
     var maxContentHeight: CGFloat = .infinity
-    /// The demo harness screen on show (`sorl://demo`), or nil for the real panel.
     var demoScreen: DemoFixtures.Screen?
-    /// Forces hover on, for screenshots of hover states: "player" or a row's title.
     var forcedHover: String?
-    /// A toast for the demo harness to show (message, action title).
     var demoToast: (message: String, action: String?, id: UUID)?
     @ObservationIgnored weak var controller: PanelController?
 
-    /// The drawer's tabs.
     enum Tab: String, CaseIterable, Identifiable {
         case upNext = "up-next", saved, recent
         var id: String { rawValue }
@@ -40,24 +32,15 @@ final class PanelState {
         }
     }
 
-    /// The drawer (mini player + tabs) is open over the player.
     var drawerOpen = false
     var tab: Tab = .upNext
-    /// Bumped to focus Up next's paste field (the + on the Up next bar).
     var focusPasteField = 0
-    /// "Played (n)" expanded in Up next.
     var playedExpanded = false
-    /// Up next was emptied with Clear (G4's copy), until something is queued again.
     var queueCleared = false
-    /// The row just added, marked briefly (G3).
     var highlightedItem: QueueItem.ID?
-    /// Focus the paste field once the drawer appears.
     var pendingPasteFocus = false
-    /// A Settings shortcut chip is listening for keys; the panel's own keys stand aside.
     var recordingShortcut = false
-    /// The F6 card on the player: what should this link do?
     var pastePrompt: PastePrompt?
-    /// A ⌘V (mode nil: decided by where you are) or an F6 choice, for `PasteRouter` to carry out.
     var pasteRequest: PasteRequest?
     @ObservationIgnored private var highlightTask: Task<Void, Never>?
 
@@ -71,7 +54,6 @@ final class PanelState {
         }
     }
 
-    /// The + on the Up next bar: opens the drawer on Up next with the paste field focused.
     func openPasteField() {
         pendingPasteFocus = true
         setDrawer(true, tab: .upNext)
@@ -81,13 +63,11 @@ final class PanelState {
 
     func hide() { controller?.hide() }
 
-    /// Switches pages with the slide, telling the controller when the exiting page is really gone.
     func showSettings(_ flag: Bool) {
         guard flag != showingSettings else { return }
         transition { showingSettings = flag }
     }
 
-    /// Opens or closes the drawer; it grows the panel to the drawer height.
     func setDrawer(_ open: Bool, tab: Tab? = nil) {
         if let tab { self.tab = tab }
         guard open != drawerOpen else { return }
@@ -104,7 +84,6 @@ final class PanelState {
     }
 }
 
-/// The link F6 asks about, with what is known of it so far.
 struct PastePrompt: Equatable, Identifiable {
     let id = UUID()
     let text: String
@@ -123,7 +102,6 @@ struct PasteRequest: Equatable {
 final class PanelController {
     static let width: CGFloat = 340
     static let cornerRadius: CGFloat = 22
-    /// Transparent margin around the glass that holds the soft shadow; the window is that much larger than the content.
     static let shadowInsets = NSEdgeInsets(top: 20, left: 30, bottom: 40, right: 30)
 
     let state = PanelState()
@@ -144,14 +122,11 @@ final class PanelController {
     private var resizeObserver: NSObjectProtocol?
     private var lastSetFrame = NSRect.zero
     private var reapplyingFrame = false
-    /// Holds the shadow, surface and SwiftUI views (laid out with constraints). Sized by hand, never by Auto Layout.
     private weak var container: NSView?
     private var frameAnimation: Timer?
     private var pageTransitionActive = false
     private var transitionFallback: DispatchWorkItem?
-    /// Duration of the page slide.
     static let pageTransition: TimeInterval = 0.25
-    /// The page slide's curve. The window's shrink follows it too, so its bottom edge moves with the sheet.
     static let pageSpring = Spring.snappy(duration: pageTransition)
 
     init(settings: AppSettings, engine: PlayerEngine, service: YTDLPService, cloudSync: CloudSync, updater: Updater) {
@@ -165,7 +140,7 @@ final class PanelController {
             defer: true
         )
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        panel.isFloatingPanel = true          // must precede `level`: it resets the level to .floating
+        panel.isFloatingPanel = true
         panel.level = .popUpMenu
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = false
@@ -173,8 +148,6 @@ final class PanelController {
         panel.isMovableByWindowBackground = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // The window-server shadow hugs the window's rectangle, not the rounded glass, which showed as a thin box
-        // around the corners. PanelShadowView draws one that follows the glass instead.
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
@@ -184,9 +157,6 @@ final class PanelController {
         hosting.sizingOptions = []
         state.controller = self
         rebuildBackdrop()
-        // AppKit may resize the window itself from Auto Layout (`_changeWindowFrameFromConstraintsIfNecessary`) when
-        // some required constraint in the content view disagrees with the frame. Nothing here should, but if it ever
-        // happens, put the frame back once instead of leaving the panel misplaced.
         resizeObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: nil) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.lastSetFrame != .zero, !self.reapplyingFrame else { return }
@@ -208,8 +178,6 @@ final class PanelController {
         panel.setFrame(frame, display: true)
     }
 
-    // MARK: - Show / hide
-
     func toggle() {
         if isVisible { hide() } else { show() }
     }
@@ -218,18 +186,16 @@ final class PanelController {
         let button = statusButton ?? NSStatusBarButton()
         let wasVisible = isVisible
         isVisible = true
-        rebuildBackdrop()   // works around a stale-glass bug seen on 26.2
+        rebuildBackdrop()
         if wasVisible {
-            state.showSettings(showSettings)   // slides, like tapping the gear or Back
+            state.showSettings(showSettings)
         } else {
-            // The panel is fading in anyway: switch pages without the slide so the size is right from the first frame.
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { state.showingSettings = showSettings }
         }
-        // A link on the clipboard is resolved in the background, so ⌘V or Play plays it at once.
         if let link = Self.clipboardLink() { engine.warm(link) }
-        cloudSync.fetchNow()   // throttled to once a minute; a no-op with sync off
+        cloudSync.fetchNow()
         state.showCount += 1
         cancelFrameAnimation()
         position(relativeTo: button)
@@ -247,7 +213,6 @@ final class PanelController {
         engine.setProgressTracking(true)
     }
 
-    /// Shows the panel on a demo harness screen.
     func showDemo(_ screen: DemoFixtures.Screen, hover: String?) {
         state.demoScreen = screen
         state.forcedHover = hover
@@ -276,7 +241,6 @@ final class PanelController {
         show(settings: screen == .s1 || screen == .s1problem)
     }
 
-    /// The clipboard, when it holds exactly one link (no spaces or line breaks).
     static func clipboardLink() -> String? {
         guard let raw = NSPasteboard.general.string(forType: .string) else { return nil }
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -285,7 +249,6 @@ final class PanelController {
         return text
     }
 
-    /// `sorl://drawer?tab=saved`: opens the drawer on a tab.
     func showDrawer(tab: PanelState.Tab) {
         if !isVisible { show() }
         state.setDrawer(true, tab: tab)
@@ -303,22 +266,17 @@ final class PanelController {
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             MainActor.assumeIsolated {
-                // A show() during the fade-out must win; otherwise this would hide the freshly shown panel.
                 guard let self, !self.isVisible else { return }
                 self.panel.orderOut(nil)
             }
         })
     }
 
-    /// Called by the SwiftUI root whenever a page's size changes; keeps the top edge anchored under the icon.
     func contentSizeChanged(_ size: CGSize) {
         guard size.width > 0, size.height > 0, size != contentSize else { return }
         let shrinking = size.height < contentSize.height
         contentSize = size
         cancelFrameAnimation()
-        // Growing happens at once so an entering page has room to slide in. Shrinking during a page switch starts with
-        // it, on the slide's own curve, so the bottom edge comes down with the sheet instead of after it. The exiting
-        // sheet keeps its fixed height, top-anchored and clipped by the glass, while the window contracts around it.
         applyContentSize(animated: shrinking && isVisible && pageTransitionActive)
     }
 
@@ -370,7 +328,6 @@ final class PanelController {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let elapsed = CACurrentMediaTime() - began
-                // Stops at the target rather than following the spring's overshoot, which would clip the page below.
                 let eased = min(1, spring.value(target: 1.0, time: elapsed))
                 let done = eased >= 1 || elapsed >= spring.settlingDuration
                 func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { (a + (b - a) * eased).rounded() }
@@ -384,14 +341,11 @@ final class PanelController {
         frameAnimation = timer
     }
 
-    /// Places the glass under the status item, entirely on that screen. Pages taller than the space scroll.
     private func position(relativeTo button: NSStatusBarButton) {
         if let frame = targetFrame(relativeTo: button) { setPanelFrame(frame) }
     }
 
     private func targetFrame(relativeTo button: NSStatusBarButton) -> NSRect? {
-        // A status item hidden by a crowded menu bar (or a menu bar manager) has no window or sits off every screen.
-        // The panel then opens at the top right of the main screen instead of off-screen.
         var buttonRect = NSRect.null
         if let window = button.window, window.isVisible {
             buttonRect = window.convertToScreen(button.convert(button.bounds, to: nil))
@@ -405,8 +359,6 @@ final class PanelController {
         let visible = screen.visibleFrame
         let margin: CGFloat = 8
         let gap: CGFloat = 6
-        // With "Automatically hide and show the menu bar" the status item sits above the screen while the bar is
-        // hidden, and visibleFrame then spans the whole screen; keep the glass below where the bar lives either way.
         let barHeight = max(NSApp.mainMenu?.menuBarHeight ?? 0, NSStatusBar.system.thickness)
         let ceiling = min(visible.maxY, screen.frame.maxY - barHeight) - gap
         let top = min(buttonRect.minY - gap, ceiling).rounded(.down)
@@ -430,8 +382,6 @@ final class PanelController {
         return NSScreen.screens.min { distance(to: $0.frame) < distance(to: $1.frame) }
     }
 
-    // MARK: - Geometry
-
     static func windowSize(for content: CGSize) -> CGSize {
         CGSize(width: content.width.rounded(.up) + shadowInsets.left + shadowInsets.right,
                height: content.height.rounded(.up) + shadowInsets.top + shadowInsets.bottom)
@@ -443,22 +393,14 @@ final class PanelController {
                height: glass.height + shadowInsets.top + shadowInsets.bottom)
     }
 
-    /// The glass rectangle inside a window-sized bounds rect.
     static func glassRect(in bounds: NSRect) -> NSRect {
         NSRect(x: bounds.minX + shadowInsets.left, y: bounds.minY + shadowInsets.bottom,
                width: bounds.width - shadowInsets.left - shadowInsets.right,
                height: bounds.height - shadowInsets.top - shadowInsets.bottom)
     }
 
-    // MARK: - Backdrop
-
     private func rebuildBackdrop() {
         hosting.removeFromSuperview()
-        // Both NSGlassEffectView and SwiftUI bring Auto Layout into the window, and with it two problems: autoresizing
-        // masks get applied twice on every resize, and the glass view's internal content demands (priority 750)
-        // outrank the window's size-keeping priority (500), so AppKit resizes the window on its own. So: the window's
-        // content view is a plain view with no constraints at all, and the constrained hierarchy lives in a container
-        // whose frame we set by hand. Nothing required ever reaches the content view, and the window stays where put.
         let root = NSView(frame: NSRect(origin: .zero, size: panel.frame.size))
         root.autoresizesSubviews = false
         let container = NSView(frame: root.bounds)
@@ -466,9 +408,6 @@ final class PanelController {
         root.addSubview(container)
         self.container = container
         let shadow = PanelShadowView(frame: container.bounds, cornerRadius: Self.cornerRadius)
-        // The SwiftUI view sits beside the surface, not inside it: `NSGlassEffectView.contentView` takes over its
-        // content's layout.
-        // Stock Liquid Glass: default style, no tint. It follows light/dark, Increase Contrast and Reduce Transparency.
         let surface = Self.makeSurface(frame: Self.glassRect(in: container.bounds))
         for view in [shadow, surface, hosting] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -492,8 +431,6 @@ final class PanelController {
         panel.contentView = root
     }
 
-    /// Liquid Glass on macOS 26. On macOS 15 there is no glass view, so the panel uses the popover material,
-    /// which also follows light/dark, Increase Contrast and Reduce Transparency.
     private static func makeSurface(frame: NSRect) -> NSView {
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: frame)
@@ -511,8 +448,6 @@ final class PanelController {
         return material
     }
 
-    // MARK: - Dismissal and keys
-
     private func installMonitors() {
         removeMonitors()
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
@@ -523,7 +458,6 @@ final class PanelController {
             guard let self else { return event }
             if let window = event.window {
                 if window == self.panel {
-                    // The transparent shadow margin belongs to the window but not to the panel.
                     let bounds = self.panel.contentView?.bounds ?? .zero
                     if !Self.glassRect(in: bounds).contains(event.locationInWindow) { self.hide() }
                     return event
@@ -554,11 +488,8 @@ final class PanelController {
         spaceObserver = nil
     }
 
-    /// Esc goes back from Settings, else closes; Space plays/pauses; ←/→ skip 15 s; ↑/↓ change volume; ⌘Q quits;
-    /// ⌘V/⌘C/⌘X/⌘A/⌘Z reach the focused text field even though the app is not active.
     private func handleKey(_ event: NSEvent) -> NSEvent? {
         guard event.window == panel, !state.recordingShortcut else { return event }
-        // Esc steps back one level: Settings, then the drawer, then the panel.
         if let prompt = state.pastePrompt, !state.showingSettings, !state.drawerOpen {
             if event.keyCode == 53 { state.pastePrompt = nil; return nil }
             if event.keyCode == 36 || event.keyCode == 76 {
@@ -577,8 +508,6 @@ final class PanelController {
             }
             return nil
         }
-        // The playback keys never apply while typing in a text field, and stay off with Full Keyboard Access, where
-        // Space presses the focused control and the arrows move within it.
         let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
         if plain, !(panel.firstResponder is NSTextView), !NSApp.isFullKeyboardAccessEnabled, !isRecorderFocused {
             switch event.keyCode {
@@ -602,7 +531,6 @@ final class PanelController {
             NSApp.terminate(nil)
             return nil
         }
-        // ⌘, opens Settings, and closes it again.
         if key == "," && flags == .command {
             state.showSettings(!state.showingSettings)
             return nil
@@ -618,7 +546,6 @@ final class PanelController {
         default: nil
         }
         guard let selector else { return event }
-        // ⌘V outside a text field: what a link does depends on where you are (see PasteRouter).
         if key == "v", flags == .command, !(panel.firstResponder is NSTextView), let text = PanelController.clipboardLink() {
             state.pasteRequest = PasteRequest(text: text, mode: nil)
             return nil
@@ -633,8 +560,6 @@ final class PanelController {
     }
 }
 
-/// A soft shadow that follows the rounded glass. It is cut out under the glass so the backdrop does not sample it,
-/// and it never takes clicks.
 final class PanelShadowView: NSView {
     private let cornerRadius: CGFloat
     private let maskLayer = CAShapeLayer()

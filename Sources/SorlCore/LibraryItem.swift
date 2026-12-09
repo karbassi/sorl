@@ -1,10 +1,8 @@
 import Foundation
 
-/// What a Saved or Recent row links to, so the row can say "2:31:24" or "50 videos" without resolving it again.
 public enum LinkKind: String, Codable, Sendable {
     case video, playlist, mix
 
-    /// The kind a bare URL implies, for entries stored before kinds were recorded.
     public static func infer(from url: URL) -> LinkKind {
         guard let link = LinkParser.parse(url.absoluteString) else { return .video }
         if link.kind.isMix { return .mix }
@@ -12,7 +10,6 @@ public enum LinkKind: String, Codable, Sendable {
     }
 }
 
-/// The trailing text of a library row: a duration for a video, "N videos" for a playlist or Mix.
 public enum LibraryTrailing {
     public static func text(kind: LinkKind, duration: Double?, count: Int?) -> String? {
         switch kind {
@@ -25,7 +22,6 @@ public enum LibraryTrailing {
     }
 }
 
-/// Recent's date groups: Today, Yesterday, Earlier this week, Last week, then Earlier.
 public enum RecentGroup: Int, CaseIterable, Sendable, Comparable {
     case today, yesterday, earlierThisWeek, lastWeek, earlier
 
@@ -41,7 +37,6 @@ public enum RecentGroup: Int, CaseIterable, Sendable, Comparable {
 
     public static func < (a: RecentGroup, b: RecentGroup) -> Bool { a.rawValue < b.rawValue }
 
-    /// Calendar days decide Today and Yesterday; the calendar's week (its first weekday) decides the rest.
     public static func group(for date: Date, now: Date = Date(), calendar: Calendar = .current) -> RecentGroup {
         if calendar.isDate(date, inSameDayAs: now) { return .today }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {

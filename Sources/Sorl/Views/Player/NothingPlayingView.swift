@@ -2,8 +2,6 @@ import AppKit
 import SwiftUI
 import SorlCore
 
-/// Nothing playing (F5): the first screen people see, and what comes back after the last item finishes.
-/// A paste field with Play, then "Pick up where you left off" with the two most recent items.
 struct NothingPlayingView: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(AppSettings.self) private var settings
@@ -71,8 +69,6 @@ struct NothingPlayingView: View {
     }
 }
 
-/// "Paste a video, playlist or Mix link" and Play. Play with an empty field plays the link on the clipboard.
-/// A playlist or Mix replaces Up next (with Undo).
 struct PasteField: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(YTDLPService.self) private var service

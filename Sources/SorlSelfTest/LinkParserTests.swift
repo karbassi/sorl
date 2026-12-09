@@ -91,7 +91,6 @@ import Testing
         #expect(set.videoID == nil)
         #expect(set.resolvedURL.absoluteString == "https://soundcloud.com/sample-artist/sets/sample-set")
 
-        // A plain SoundCloud track must NOT be treated as a list (guards against over-matching).
         let track = try #require(LinkParser.parse("https://soundcloud.com/sample-artist/sample-track"))
         #expect(track.kind == .other)
         #expect(track.isPlaylist == false)

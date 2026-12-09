@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 #MISE description="Run the SorlCore unit tests (Swift Testing via a self-test executable)"
-# The self-test links Swift Testing from whichever developer dir is selected: full Xcode keeps it under the
-# platform's Developer folder, so point dyld there (the Command Line Tools case is handled by rpaths in Package.swift).
-# Extra arguments go to the test runner: `mise run test -- --filter LinkParser`.
 set -euo pipefail
 swift build --product SorlSelfTest
 XP="$(xcode-select -p)"

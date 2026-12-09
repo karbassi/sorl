@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 
-/// Fetches and caches thumbnails. Tiny on purpose: a handful of images, in memory only.
 final class ArtworkLoader {
     static let shared = ArtworkLoader()
 

@@ -17,6 +17,7 @@ A macOS 15+ menu bar app (Liquid Glass on 26, popover material on 15) that plays
 - Tests: `mise run test` (pass-through: `mise run test -- --filter LinkParser`).
 - Quick compile check: `swift build --product Sorl 2>&1 | grep -E "error|warning: " | grep -v Vendor`
 - Install: `mise run install` builds, copies to `/Applications` and relaunches.
+- No code comments. Put a lasting why in the area's ADR under `docs/adr/`, a change's reason in its PR, and a workaround's fix in an issue. `mise run lint` (also in CI) enforces it with a per-file ratchet in `.comment-baseline.json`; `/delete-comment` clears what's left.
 
 ## Visual verification (required for every UI change)
 

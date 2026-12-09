@@ -1,7 +1,6 @@
 public enum RepeatMode: String, CaseIterable, Sendable, Codable {
     case off, all, one
 
-    /// A click on the repeat button: off → all → one → off.
     public var next: RepeatMode {
         switch self {
         case .off: return .all
@@ -20,7 +19,6 @@ public enum RepeatMode: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// What VoiceOver reads after "Repeat".
     public var accessibilityValue: String {
         switch self {
         case .off: return "Off"

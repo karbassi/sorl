@@ -19,7 +19,7 @@ import Testing
         let first = q.replace(with: entries, title: nil, sourceURL: nil, isMix: false, startVideoID: "testVideo04")
         #expect(first?.videoID == "testVideo04")
         #expect(q.sourceTitle == "Sample Conference")
-        #expect(q.upcoming.map(\.videoID) == ["thirdVideo1"])   // entries before the start are left out
+        #expect(q.upcoming.map(\.videoID) == ["thirdVideo1"])
         #expect(q.advance()?.videoID == "thirdVideo1")
         #expect(q.advance() == nil)
         #expect(q.goBack()?.videoID == "testVideo04")
@@ -38,8 +38,6 @@ import Testing
     }
 
     @Test func indexCountsTheFullPlaylistNotJustPlayableEntries() {
-        // Fixture order: available, available, [Private video], available. `index=4` must land on the 4th
-        // entry (the one after the private video); `index=3` points at the private video itself: the next playable.
         let entries = PlaylistEntry.decodeLines(Data(Fixtures.playlistLines.utf8))
         var q = UpNext()
         #expect(q.replace(with: entries, title: nil, sourceURL: nil, isMix: false, startIndex: 4)?.videoID == "thirdVideo1")

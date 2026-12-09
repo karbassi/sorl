@@ -39,7 +39,6 @@ import Testing
     }
 
     @Test func streamsCachedBeforeChaptersStillDecode() {
-        // A cache entry written by a build that had no `chapters` field.
         let old = """
         {"test-vid_02": {"track": {"id": "test-vid_02", "title": "Sample Video", "channel": "Sample Channel", "duration": 635, "streamURL": "https://example.com/a.m4a", "httpHeaders": {"User-Agent": "ua"}, "expiresAt": "2026-09-05T12:00:00Z", "extractor": "youtube"}, "storedAt": "2026-09-05T06:00:00Z"}}
         """

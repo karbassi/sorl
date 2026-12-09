@@ -1,8 +1,6 @@
 import SwiftUI
 import SorlCore
 
-/// Up next (F2, G1–G5, G9): the current video's chapters when it has them, then the editable queue, with the paste
-/// field pinned at the bottom.
 struct UpNextTab: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(AppSettings.self) private var settings
@@ -49,7 +47,6 @@ struct UpNextTab: View {
                 .padding(.bottom, 16)
         }
         .onChange(of: queue.isEmpty) { _, empty in if !empty { state.queueCleared = false } }
-        // A newly added row scrolls into view.
         .onChange(of: state.highlightedItem) { _, id in
             guard let id else { return }
             withAnimation(.snappy) { position.scrollTo(id: id, anchor: .bottom) }
@@ -57,11 +54,8 @@ struct UpNextTab: View {
         .onAppear {
             if let id = state.highlightedItem { position.scrollTo(id: id, anchor: .bottom) }
         }
-        // Each demo screen starts at the top, like a freshly opened drawer.
         .onChange(of: state.demoScreen) { position.scrollTo(edge: .top) }
     }
-
-    // MARK: Chapters (F2)
 
     private var chapterSection: some View {
         let current = engine.chapter.flatMap { c in chapters.firstIndex(of: c) }
@@ -74,8 +68,6 @@ struct UpNextTab: View {
             }
         }
     }
-
-    // MARK: Header
 
     private func queueHeader(inScroll: Bool) -> some View {
         let source = queue.headerSource
@@ -100,8 +92,6 @@ struct UpNextTab: View {
             }
         }
     }
-
-    // MARK: Played
 
     private var playedSection: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -132,8 +122,6 @@ struct UpNextTab: View {
             }
         }
     }
-
-    // MARK: Queue rows
 
     private var queueRows: some View {
         let items = queue.upcoming
@@ -172,8 +160,6 @@ struct UpNextTab: View {
             EmptyListMessage(title: "Nothing up next", message: "Playback stops when this video ends.\nAdd a link below, or pick something from Saved.")
         }
     }
-
-    // MARK: Actions
 
     private func remove(_ item: QueueItem) {
         let snapshot = engine.editQueue { $0.remove(item.id) }
@@ -217,8 +203,6 @@ struct UpNextTab: View {
         }
     }
 
-    // MARK: Drag to reorder
-
     private func dragChanged(_ item: QueueItem, index: Int, value: DragGesture.Value) {
         if drag == nil {
             drag = DragState(id: item.id, startIndex: index, startScroll: metrics.offset)
@@ -243,7 +227,6 @@ struct UpNextTab: View {
         return max(0, min(count - 1, d.startIndex + moved))
     }
 
-    /// Rows between the dragged row's start and its target make room for it.
     private func shift(for index: Int, target: Int?) -> CGFloat {
         guard let d = drag, let target else { return 0 }
         if d.startIndex < target, index > d.startIndex, index <= target { return -PanelStyle.rowHeight }
@@ -264,7 +247,6 @@ struct UpNextTab: View {
         if let landed { announceMove(item, to: landed, snapshot: snapshot) }
     }
 
-    /// Holding the dragged row near the list's top or bottom edge scrolls the list.
     private func startAutoScroll() {
         autoScroll?.cancel()
         autoScroll = Task { @MainActor in
@@ -286,7 +268,6 @@ struct UpNextTab: View {
     }
 }
 
-/// A chapter: a 40pt timestamp column and the chapter's own name. The current one is highlighted; click seeks.
 struct ChapterRow: View {
     let chapter: Chapter
     let isCurrent: Bool
@@ -321,7 +302,6 @@ struct ChapterRow: View {
     }
 }
 
-/// The paste field pinned under Up next: paste and press Return, and it's added to the end.
 struct InlineAddField: View {
     @Environment(PlayerEngine.self) private var engine
     @Environment(PanelState.self) private var state
@@ -354,7 +334,6 @@ struct InlineAddField: View {
         .background(focused ? PanelStyle.fieldFill : .clear, in: .rect(cornerRadius: PanelStyle.rowRadius))
         .onChange(of: state.focusPasteField) { focused = true }
         .onAppear {
-            // The field is the drawer's only text field, so it would take focus on open; only the + asks for that.
             let wanted = state.pendingPasteFocus
             state.pendingPasteFocus = false
             DispatchQueue.main.async { focused = wanted }
@@ -369,7 +348,6 @@ struct InlineAddField: View {
     }
 }
 
-/// Adding a link to the end of Up next, from the paste field or ⌘V in the drawer: the toast offers Play next instead.
 enum UpNextActions {
     static func add(_ link: String, engine: PlayerEngine, state: PanelState, toasts: ToastCenter) {
         engine.open(link, mode: .addToEnd) { result in
