@@ -31,7 +31,7 @@ jobs:
       # Checkout stamps every file with the current time, so a restored .build would recompile everything (54 files,
       # measured on this runner). Commit times are the same on every checkout, so unchanged files match the cache.
       - name: Restore source mtimes
-        run: python3 -I scripts/restore-mtime.py
+        run: python3 -I .config/mise/tasks/restore-mtime
 
       # Build products only fit the compiler that made them, so the toolchain is part of the key. The source hash
       # gives every change its own entry; restore-keys falls back to the newest one, and SwiftPM rebuilds only what
@@ -48,7 +48,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .build
-          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-${{ hashFiles('Package.swift', 'Sources/**', 'Vendor/**', 'scripts/restore-mtime.py', '.github/workflows/ci.yml') }}
+          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-${{ hashFiles('Package.swift', 'Sources/**', 'Vendor/**', '.config/mise/tasks/restore-mtime', '.github/workflows/ci.yml') }}
           restore-keys: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.toolchain }}-
 
       - name: Build
@@ -68,7 +68,7 @@ jobs:
       # signature, which upload-artifact's own zip would not.
       - name: Bundle for the Sequoia launch check
         run: |
-          ./scripts/bundle.sh
+          ./.config/mise/tasks/build
           ditto -c -k --sequesterRsrc --keepParent build/Sorl.app Sorl.zip
 
       - uses: actions/upload-artifact@v4

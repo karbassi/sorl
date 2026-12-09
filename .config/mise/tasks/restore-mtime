@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+#MISE description="Set tracked files' mtimes to their last commit's time, for CI's build cache (ci.yml runs this)"
+#MISE hide=true
 """Set each tracked file's mtime to the time of the last commit on this branch that changed it.
 
 A fresh checkout stamps every file with the current time, so a restored `.build` sees every source as changed and

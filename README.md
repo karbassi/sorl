@@ -91,7 +91,7 @@ mise trust
 mise run install  # builds a release .app and copies it to /Applications, then launches it
 ```
 
-Other tasks (`mise tasks` lists them):
+Other tasks (`mise tasks` lists them; each one is a script in `.config/mise/tasks/`):
 
 | Command | What it does |
 |---|---|
@@ -121,7 +121,7 @@ By default `mise run build` signs the app ad hoc. An ad-hoc build works, but it 
 
 Set both `SORL_SIGN_IDENTITY` and `SORL_PROFILE`, or neither. Setting only one is an error. With both set, `SORL_TEAM_ID` and `SORL_CK_ENV` are required.
 
-The easiest place for them is a `.mise.local.toml` in the repo root. It's gitignored, so it stays on your Mac. Keep the profile outside the repo.
+The easiest place for them is `.config/mise/config.local.toml`. It's gitignored, so it stays on your Mac. Keep the profile outside the repo.
 
 ```toml
 [env]
@@ -131,7 +131,7 @@ SORL_TEAM_ID = "<your Team ID>"
 SORL_CK_ENV = "Development"
 ```
 
-Run `mise trust` after creating it. To build ad hoc again without deleting it, run `env -u SORL_SIGN_IDENTITY -u SORL_PROFILE ./scripts/bundle.sh`.
+Run `mise trust` after creating it. To build ad hoc again without deleting it, run `env -u SORL_SIGN_IDENTITY -u SORL_PROFILE .config/mise/tasks/build`.
 
 Dev builds use the CloudKit Development environment and releases use Production, so the two never share data. What a dev build syncs won't show up in a release build, and the other way round.
 
@@ -222,8 +222,7 @@ Sources/SorlSelfTest/    The test suite as a runnable executable (see "Testing" 
 Vendor/KeyboardShortcuts/  Vendored, lightly patched dependency (see Vendor/README.md).
 Resources/               Info.plist, the app icon and the menu bar glyphs.
 docs/brand/              Icon, glyphs, palette and voice (BRAND.md).
-scripts/bundle.sh        Assembles and ad-hoc-signs the .app from `swift build` output, no Xcode needed.
-scripts/make-icon.sh     Packs the brand icon into AppIcon.icns.
+.config/mise/tasks/      Every mise task as a script: build assembles and signs the .app from `swift build` output (no Xcode needed), dmg packs the disk image, icon makes AppIcon.icns.
 ```
 
 ### Testing

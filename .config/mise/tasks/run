@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build, then launch the app from build/"
+#MISE depends=["build"]
+set -euo pipefail
+pkill -x Sorl || true
+exec /usr/bin/open build/Sorl.app "$@"

@@ -5,6 +5,7 @@ build/
 *.xcworkspace
 .DS_Store
 DerivedData/
+__pycache__/
 
 # App bundle output and SwiftPM build dirs are already ignored above.
 # Vendored dependency SOURCE is committed (Vendor/); its build output is not.
@@ -23,3 +24,8 @@ Vendor/*/.build/
 .mise.local.toml
 mise.local.toml
 .mise.*.local.toml
+.config/mise/config.local.toml
+.config/mise/config.*.local.toml
+
+# A global `Icon` ignore (macOS folder icons) matches this on case-insensitive filesystems.
+!.config/mise/tasks/icon
