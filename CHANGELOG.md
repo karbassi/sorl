@@ -2,6 +2,11 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.10.0](https://github.com/karbassi/sorl/releases/tag/v1.10.0) - 2026-12-09
+
+- Save SoundCloud and other non-YouTube tracks for offline replay ([#57](https://github.com/karbassi/sorl/pull/57))
+  - SoundCloud tracks, and those from Bandcamp and other sites, now save for next time like YouTube ones. Once a track has played for a little while, replaying it starts at once and works without the network.
+
 ## [v1.9.0](https://github.com/karbassi/sorl/releases/tag/v1.9.0) - 2026-12-04
 
 - Download Sorl as a disk image ([#39](https://github.com/karbassi/sorl/pull/39))
