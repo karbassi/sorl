@@ -2,6 +2,11 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.10.1](https://github.com/karbassi/sorl/releases/tag/v1.10.1) - 2026-12-09
+
+- Refresh expired SoundCloud links before replaying them ([#59](https://github.com/karbassi/sorl/pull/59))
+  - SoundCloud tracks now know when their links expire, so Sorl fetches a fresh one instead of trying a stale link.
+
 ## [v1.10.0](https://github.com/karbassi/sorl/releases/tag/v1.10.0) - 2026-12-09
 
 - Save SoundCloud and other non-YouTube tracks for offline replay ([#57](https://github.com/karbassi/sorl/pull/57))
