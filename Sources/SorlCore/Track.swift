@@ -15,7 +15,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
     /// yt-dlp's `protocol`, e.g. `https` or `m3u8_native`.
     public var streamProtocol: String?
     public var httpHeaders: [String: String]
-    /// From the `expire=` query parameter of the stream URL (YouTube URLs live ~6 h).
+    /// From the stream URL's `expire=` (YouTube, ~6 h) or `expires=` (SoundCloud) query parameter, in Unix seconds.
     public var expiresAt: Date?
     public var extractor: String?
     /// In start order; empty for most videos.
@@ -123,7 +123,7 @@ public struct Track: Equatable, Sendable, Identifiable, Codable {
 
     static func expiry(from url: URL) -> Date? {
         guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let raw = items.first(where: { $0.name == "expire" })?.value,
+              let raw = items.first(where: { $0.name == "expire" || $0.name == "expires" })?.value,
               let seconds = TimeInterval(raw)
         else { return nil }
         return Date(timeIntervalSince1970: seconds)
