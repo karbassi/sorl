@@ -7,15 +7,46 @@ public enum ToolPaths {
             "/opt/homebrew/bin",
             "/usr/local/bin",
             "\(home)/.deno/bin",
+            "/opt/local/bin",
+            "\(home)/.local/share/mise/shims",
+            "\(home)/.pyenv/shims",
+            "\(home)/.asdf/shims",
+            "\(home)/.nix-profile/bin",
+            "/run/current-system/sw/bin",
             "/usr/bin", "/bin", "/usr/sbin", "/sbin",
         ]
     }
 
-    public static func mergedPATH(home: String, loginPATH: String? = nil, currentPATH: String? = nil) -> String {
+    public static func systemPATH(pathsFile: String = "/etc/paths", pathsDirectory: String = "/etc/paths.d", fileManager: FileManager = .default) -> [String] {
+        var files = [pathsFile]
+        if let names = try? fileManager.contentsOfDirectory(atPath: pathsDirectory) {
+            for name in names.sorted() {
+                let full = (pathsDirectory as NSString).appendingPathComponent(name)
+                var isDirectory: ObjCBool = false
+                if fileManager.fileExists(atPath: full, isDirectory: &isDirectory), !isDirectory.boolValue {
+                    files.append(full)
+                }
+            }
+        }
+        var entries: [String] = []
+        for file in files {
+            guard let data = fileManager.contents(atPath: file),
+                  let text = String(data: data, encoding: .utf8) else { continue }
+            for line in text.split(whereSeparator: \.isNewline) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
+                entries.append(trimmed)
+            }
+        }
+        return entries
+    }
+
+    public static func mergedPATH(home: String, systemPATH: [String] = [], extraDirectories: [String] = [], currentPATH: String? = nil) -> String {
         var seen = Set<String>()
         var result: [String] = []
         let sources = candidateDirectories(home: home)
-            + (loginPATH ?? "").split(separator: ":").map(String.init)
+            + systemPATH
+            + extraDirectories
             + (currentPATH ?? "").split(separator: ":").map(String.init)
         for dir in sources where !dir.isEmpty && seen.insert(dir).inserted {
             result.append(dir)

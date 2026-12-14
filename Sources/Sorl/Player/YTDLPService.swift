@@ -30,7 +30,6 @@ final class YTDLPService {
     @ObservationIgnored private var environment: [String: String] = [:]
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let log = Logger(subsystem: "com.karbassi.sorl", category: "ytdlp")
-    @ObservationIgnored private var cachedLoginPATH: String?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     init(settings: AppSettings) {
@@ -52,9 +51,9 @@ final class YTDLPService {
         refreshTask = Task { await refresh() }
     }
 
-    func recheck(rereadLoginPath: Bool = true) {
+    func recheck(bypassCache: Bool = true) {
         refreshTask?.cancel()
-        refreshTask = Task { await refresh(rereadLoginPath: rereadLoginPath) }
+        refreshTask = Task { await refresh(bypassCache: bypassCache) }
     }
 
     func readyClient() async -> YTDLPClient? {
@@ -80,16 +79,16 @@ final class YTDLPService {
 
     var denoFound: Bool { !simulatedDenoMissing && jsRuntime != nil }
 
-    func refresh(rereadLoginPath: Bool = false) async {
+    func refresh(bypassCache: Bool = false) async {
         status = .checking
         let home = NSHomeDirectory()
 
-        if !rereadLoginPath, settings.ytdlpPathOverride == nil,
+        if !bypassCache, settings.ytdlpPathOverride == nil,
            let cachedPath = settings.ytdlpCachedPath, FileManager.default.isExecutableFile(atPath: cachedPath),
            let probedAt = settings.ytdlpProbedAt, Date().timeIntervalSince(probedAt) < 24 * 3600,
            let cachedVersion = settings.ytdlpCachedVersion.flatMap(YTDLPVersion.init),
            cachedVersion >= YTDLPVersion.minimumRecommended {
-            searchPath = ToolPaths.mergedPATH(home: home, loginPATH: cachedLoginPATH, currentPATH: ProcessInfo.processInfo.environment["PATH"])
+            searchPath = mergedSearchPATH(home: home)
             environment = ToolPaths.environment(home: home, path: searchPath)
             executable = URL(fileURLWithPath: cachedPath)
             if let deno = settings.ytdlpCachedDeno, FileManager.default.isExecutableFile(atPath: deno) {
@@ -102,8 +101,7 @@ final class YTDLPService {
             return
         }
 
-        if cachedLoginPATH == nil || rereadLoginPath { cachedLoginPATH = await Self.loginShellPATH() }
-        searchPath = ToolPaths.mergedPATH(home: home, loginPATH: cachedLoginPATH, currentPATH: ProcessInfo.processInfo.environment["PATH"])
+        searchPath = mergedSearchPATH(home: home)
         environment = ToolPaths.environment(home: home, path: searchPath)
         jsRuntime = ToolPaths.locate("deno", in: searchPath)
 
@@ -141,22 +139,23 @@ final class YTDLPService {
 
     func setOverride(_ path: String?) {
         settings.ytdlpPathOverride = path
-        recheck(rereadLoginPath: false)
+        recheck(bypassCache: false)
     }
 
     private func makeClient(_ executable: URL) -> YTDLPClient {
         YTDLPClient(executable: executable, jsRuntime: jsRuntime, environment: environment)
     }
 
-    private static func loginShellPATH() async -> String? {
-        let runner = SystemProcessRunner()
-        guard let result = try? await runner.run(
-            executable: URL(fileURLWithPath: "/bin/zsh"),
-            arguments: ["-lic", "print -r -- $PATH"],
-            environment: ProcessInfo.processInfo.environment,
-            timeout: .seconds(5)
-        ), result.exitCode == 0 else { return nil }
-        let lines = String(decoding: result.stdout, as: UTF8.self).split(whereSeparator: \.isNewline)
-        return lines.last(where: { $0.contains("/") }).map(String.init)
+    private var cachedToolDirectories: [String] {
+        [settings.ytdlpCachedPath, settings.ytdlpCachedDeno].compactMap { path in
+            path.map { URL(fileURLWithPath: $0).deletingLastPathComponent().path }
+        }
+    }
+
+    private func mergedSearchPATH(home: String) -> String {
+        ToolPaths.mergedPATH(home: home,
+                             systemPATH: ToolPaths.systemPATH(),
+                             extraDirectories: cachedToolDirectories,
+                             currentPATH: ProcessInfo.processInfo.environment["PATH"])
     }
 }
