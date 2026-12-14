@@ -27,7 +27,7 @@ Sorl shells out to yt-dlp (and deno for YouTube's JS challenges) to resolve link
 - YTDLPService.commands offers Homebrew install/update commands when yt-dlp came from Homebrew (or isn't installed but Homebrew is), and yt-dlp's own commands otherwise, so updates go through the same channel that installed it.
 - YTDLPService.refresh reuses a cached probe (path, deno, version) younger than 24 h so a normal launch, including launch-at-login, spawns no processes; Recheck, a path override, an outdated cached version or a stale probe bypass it.
 - YTDLPService.refresh returns silently on cancellation because a newer probe (from recheck) superseded it; reporting .broken would clobber the newer result.
-- YTDLPService.loginShellPATH reads PATH from the user's login zsh (to find Homebrew, nvm, pyenv tools that a GUI app's environment lacks) and caps it at 5 seconds in case a dotfile hangs.
+- YTDLPService builds its search PATH from ToolPaths.candidateDirectories, ToolPaths.systemPATH (/etc/paths and /etc/paths.d, as path_helper reads them) and the app's own PATH, and launches no shell: a login-shell probe ran the user's dotfiles, could hang, and missed non-zsh shells. Tools in other places are reached through the path override in Settings.
 
 ### `Sources/Sorl/Settings/AppSettings.swift`
 
@@ -63,6 +63,8 @@ Sorl shells out to yt-dlp (and deno for YouTube's JS challenges) to resolve link
 
 - ToolPaths (ToolPaths.swift) searches explicit directories for yt-dlp and deno because GUI apps launch with a bare PATH (/usr/bin:/bin:…).
 - ToolPaths.environment starts from the current process environment, so variables like TMPDIR survive, and overrides only HOME, PATH, locale and colour settings.
+- ToolPaths.candidateDirectories also lists MacPorts, Nix and the mise, pyenv and asdf shim directories at their default locations, since those are where a Python yt-dlp lands outside Homebrew and ~/.local/bin; MISE_DATA_DIR, PYENV_ROOT and similar are ignored because a GUI app doesn't see them.
+- YTDLPService also searches the folders of the last cached yt-dlp and deno paths, so a tool found once stays found without a shell.
 
 ### `Sources/SorlCore/YTDLPClient.swift`
 

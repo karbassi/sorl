@@ -203,12 +203,54 @@ final class FakeRunner: ProcessRunning, @unchecked Sendable {
 
 @Suite struct ToolPathsTests {
     @Test func mergesWithoutDuplicates() {
-        let path = ToolPaths.mergedPATH(home: "/Users/me", loginPATH: "/usr/local/bin:/Users/me/.nvm/bin", currentPATH: "/usr/bin:/bin")
+        let path = ToolPaths.mergedPATH(home: "/Users/me", systemPATH: ["/usr/local/bin", "/Users/me/custom/bin"], currentPATH: "/usr/bin:/bin")
         let parts = path.split(separator: ":").map(String.init)
         #expect(parts.first == "/Users/me/.local/bin")
-        #expect(parts.contains("/Users/me/.nvm/bin"))
+        #expect(parts.contains("/Users/me/custom/bin"))
         #expect(Set(parts).count == parts.count)
         #expect(parts.firstIndex(of: "/opt/homebrew/bin")! < parts.firstIndex(of: "/usr/bin")!)
+    }
+
+    @Test func mergeIncludesExtraDirectoriesAfterSystem() throws {
+        let path = ToolPaths.mergedPATH(home: "/Users/me", systemPATH: ["/Users/me/custom/bin"], extraDirectories: ["/Users/me/odd/bin"], currentPATH: "/Users/me/current/bin:/usr/bin")
+        let parts = path.split(separator: ":").map(String.init)
+        let system = try #require(parts.firstIndex(of: "/Users/me/custom/bin"))
+        let extra = try #require(parts.firstIndex(of: "/Users/me/odd/bin"))
+        let current = try #require(parts.firstIndex(of: "/Users/me/current/bin"))
+        #expect(system < extra)
+        #expect(extra < current)
+        #expect(Set(parts).count == parts.count)
+    }
+
+    @Test func systemPATHReadsFileThenSortedDirectory() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let dir = root.appendingPathComponent("paths.d")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let file = root.appendingPathComponent("paths")
+        try "/a\n\n# note\n /b \n".write(to: file, atomically: true, encoding: .utf8)
+        for (name, entry) in [("b", "/pb"), ("a", "/pa"), ("c", "/pc"), ("10", "/p10"), ("9", "/p9")] {
+            try "\(entry)\n".write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        let result = ToolPaths.systemPATH(pathsFile: file.path, pathsDirectory: dir.path)
+        #expect(result == ["/a", "/b", "/p10", "/p9", "/pa", "/pb", "/pc"])
+    }
+
+    @Test func systemPATHMissingFilesIsEmpty() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let result = ToolPaths.systemPATH(pathsFile: root.appendingPathComponent("paths").path, pathsDirectory: root.appendingPathComponent("paths.d").path)
+        #expect(result == [])
+    }
+
+    @Test func candidatesIncludeShimAndMacPortsDirs() throws {
+        let dirs = ToolPaths.candidateDirectories(home: "/Users/me")
+        for expected in ["/opt/local/bin", "/Users/me/.local/share/mise/shims", "/Users/me/.pyenv/shims", "/Users/me/.asdf/shims", "/Users/me/.nix-profile/bin"] {
+            #expect(dirs.contains(expected))
+        }
+        let brew = try #require(dirs.firstIndex(of: "/opt/homebrew/bin"))
+        let usr = try #require(dirs.firstIndex(of: "/usr/bin"))
+        #expect(brew < usr)
     }
 
     @Test func environmentOverridesEssentials() {
