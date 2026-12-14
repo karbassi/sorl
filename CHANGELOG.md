@@ -2,6 +2,12 @@
 
 Every PR merged into `main` is released automatically; `.github/workflows/auto-release.yml` adds its section here.
 
+## [v1.11.1](https://github.com/karbassi/sorl/releases/tag/v1.11.1) - 2026-12-14
+
+- Find yt-dlp without starting your login shell ([#62](https://github.com/karbassi/sorl/pull/62))
+  - Sorl now finds yt-dlp without starting your login shell, so checking for it is quicker and your shell setup can't slow it down.
+  - If yt-dlp lives somewhere unusual, set its location in Settings.
+
 ## [v1.11.0](https://github.com/karbassi/sorl/releases/tag/v1.11.0) - 2026-12-09
 
 - Save tracks that have no listed length for offline play ([#60](https://github.com/karbassi/sorl/pull/60))
